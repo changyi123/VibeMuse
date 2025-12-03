@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# VibeScribe 命令行启动脚本
-# 快速启动VibeScribe桌面版
+# VibeMuse 命令行启动脚本
+# 快速启动VibeMuse桌面版
 
 set -e
 
@@ -12,7 +12,7 @@ cd "$SCRIPT_DIR"
 show_banner() {
     echo ""
     echo "╔════════════════════════════════════════╗"
-    echo "║       🎙️  VibeScribe v2.0.0 🎙️        ║"
+    echo "║       🎙️  VibeMuse v2.0.0 🎙️        ║"
     echo "║    智能语音转文字输入工具              ║"
     echo "╚════════════════════════════════════════╝"
     echo ""
@@ -337,12 +337,12 @@ check_macos_permissions() {
 
 # 运行主程序
 run_program() {
-    print_info "启动 VibeScribe..."
+    print_info "启动 VibeMuse..."
     echo ""
     
     # 检查是否有正在运行的实例
     if pgrep -f "python.*main.py" > /dev/null; then
-        print_warning "VibeScribe 已经在运行中"
+        print_warning "VibeMuse 已经在运行中"
         echo "是否要停止现有实例并重新启动？"
         read -p "选择 (y/n) [默认: n]: " restart_choice
         
@@ -397,7 +397,7 @@ main() {
             check_dependencies
             check_ai_dependencies
             check_models
-            print_success "安装完成！运行 './vibescribe.sh' 启动程序"
+            print_success "安装完成！运行 './vibemuse.sh' 启动程序"
             exit 0
             ;;
         --reset-config)

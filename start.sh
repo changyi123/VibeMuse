@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# VibeScribe 快速启动脚本
+# VibeMuse 快速启动脚本
 # 自动安装依赖并启动程序
 
 set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "🚀 启动 VibeScribe..."
+echo "🚀 启动 VibeMuse..."
 
 # 检查Python环境
 if ! command -v python3 &> /dev/null; then
@@ -66,5 +66,5 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 # 启动程序
-echo "🎙️ 启动 VibeScribe 桌面版..."
-python3 vibescribe_desktop.py
+echo "🎙️ 启动 VibeMuse 桌面版..."
+python3 vibemuse_desktop.py

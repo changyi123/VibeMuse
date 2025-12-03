@@ -2,7 +2,7 @@ from setuptools import setup
 import py2app
 import os
 
-APP = ['vibescribe_desktop.py']
+APP = ['vibemuse_desktop.py']
 DATA_FILES = [
     ('core', [
         'core/__init__.py',
@@ -25,14 +25,14 @@ OPTIONS = {
     'argv_emulation': False,
     'iconfile': 'icon.icns' if os.path.exists('icon.icns') else None,
     'plist': {
-        'CFBundleName': 'VibeScribe',
-        'CFBundleDisplayName': 'VibeScribe 语音助手',
-        'CFBundleIdentifier': 'com.vibescribe.app',
+        'CFBundleName': 'VibeMuse',
+        'CFBundleDisplayName': 'VibeMuse 语音助手',
+        'CFBundleIdentifier': 'com.vibemuse.app',
         'CFBundleVersion': '1.0.0',
         'CFBundleShortVersionString': '1.0.0',
-        'NSMicrophoneUsageDescription': 'VibeScribe 需要访问麦克风来录制语音',
-        'NSAppleEventsUsageDescription': 'VibeScribe 需要发送按键事件来实现自动输入',
-        'NSSystemAdministrationUsageDescription': 'VibeScribe 需要辅助功能权限来监听全局热键',
+        'NSMicrophoneUsageDescription': 'VibeMuse 需要访问麦克风来录制语音',
+        'NSAppleEventsUsageDescription': 'VibeMuse 需要发送按键事件来实现自动输入',
+        'NSSystemAdministrationUsageDescription': 'VibeMuse 需要辅助功能权限来监听全局热键',
         'LSUIElement': True,  # 不在 Dock 中显示
         'NSHighResolutionCapable': True,
         'LSBackgroundOnly': False,

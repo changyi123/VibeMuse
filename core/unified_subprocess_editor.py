@@ -37,7 +37,7 @@ class UnifiedRecordingEditor:
     def setup_window(self):
         """设置主窗口"""
         self.root = tk.Tk()
-        self.root.title("🎙️ VibeScribe 录音编辑器")
+        self.root.title("🎙️ VibeMuse 录音编辑器")
         
         # 窗口设置
         self.root.geometry("600x700")
@@ -395,7 +395,7 @@ class UnifiedRecordingEditor:
     def _save_text_to_file(self, text):
         """保存文本到临时文件"""
         try:
-            with open('/tmp/vibescribe_text.txt', 'w', encoding='utf-8') as f:
+            with open('/tmp/vibemuse_text.txt', 'w', encoding='utf-8') as f:
                 f.write(text)
         except Exception as e:
             print(f"保存文本失败: {e}")
@@ -415,7 +415,7 @@ class UnifiedRecordingEditor:
     def monitor_status_file(self):
         """监听状态文件的变化"""
         import os
-        status_file = "/tmp/vibescribe_status.txt"
+        status_file = "/tmp/vibemuse_status.txt"
         
         while self.animation_running:
             try:

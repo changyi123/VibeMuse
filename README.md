@@ -1,4 +1,4 @@
-# VibeScribe 🎙️
+# VibeMuse 🎙️
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
@@ -11,8 +11,8 @@
 获取代码后，两行命令即可完成安装和启动：
 
 ```bash
-git clone https://gitee.com/your-username/VibeScribe.git
-cd VibeScribe && ./start.sh
+git clone https://gitee.com/your-username/VibeMuse.git
+cd VibeMuse && ./start.sh
 ```
 
 **启动脚本会自动：**
@@ -33,7 +33,7 @@ cd VibeScribe && ./start.sh
 ```bash
 ./install.sh
 ```
-将VibeScribe安装到应用程序文件夹，之后可从启动台直接启动。
+将VibeMuse安装到应用程序文件夹，之后可从启动台直接启动。
 
 ## ✨ 核心特性
 
@@ -89,7 +89,7 @@ cd VibeScribe && ./start.sh
 
 ### 基础使用
 
-1. **启动程序** - 运行 `python3 vibescribe_desktop.py`
+1. **启动程序** - 运行 `python3 vibemuse_desktop.py`
 2. **录音** - 按住 `Ctrl+M` 开始录音
 3. **转换** - 松开按键，自动识别并处理
 4. **输入** - 处理后的文本自动输入到光标位置
@@ -117,7 +117,7 @@ cd VibeScribe && ./start.sh
 ## 📁 项目结构
 
 ```
-VibeScribe/
+VibeMuse/
 ├── core/                      # 核心功能模块
 │   ├── audio_recorder.py     # 音频录制
 │   ├── speech_recognizer.py  # 语音识别引擎
@@ -126,8 +126,8 @@ VibeScribe/
 │   └── config_manager.py     # 配置管理
 ├── utils/                     # 工具函数
 ├── models/                    # 语音模型存储（自动下载）
-├── vibescribe_desktop.py     # 🖥️ 桌面应用主程序
-├── vibescribe.sh             # 🚀 一键启动脚本
+├── vibemuse_desktop.py     # 🖥️ 桌面应用主程序
+├── vibemuse.sh             # 🚀 一键启动脚本
 └── requirements.txt          # 依赖列表
 ```
 
@@ -144,4 +144,4 @@ MIT License - 详见 [LICENSE](LICENSE) 文件
 
 ---
 
-**如有问题或建议，欢迎提交 [Issue](https://gitee.com/your-username/VibeScribe/issues) 💬**
+**如有问题或建议，欢迎提交 [Issue](https://gitee.com/your-username/VibeMuse/issues) 💬**

@@ -33,12 +33,12 @@ def setup_logger(name, enable_file_logging=True):
     if enable_file_logging:
         try:
             # 创建日志目录
-            log_dir = os.path.expanduser("~/Library/Logs/VibeScribe") if sys.platform == "darwin" else os.path.expanduser("~/.vibescribe/logs")
+            log_dir = os.path.expanduser("~/Library/Logs/VibeMuse") if sys.platform == "darwin" else os.path.expanduser("~/.vibemuse/logs")
             os.makedirs(log_dir, exist_ok=True)
             
             # 日志文件名包含日期
             today = datetime.now().strftime("%Y-%m-%d")
-            log_file = os.path.join(log_dir, f"vibescribe_{today}.log")
+            log_file = os.path.join(log_dir, f"vibemuse_{today}.log")
             
             # 文件处理器
             file_handler = logging.FileHandler(log_file, encoding='utf-8')
@@ -56,6 +56,6 @@ def setup_logger(name, enable_file_logging=True):
 
 def get_log_file_path():
     """获取当前日志文件路径"""
-    log_dir = os.path.expanduser("~/Library/Logs/VibeScribe") if sys.platform == "darwin" else os.path.expanduser("~/.vibescribe/logs")
+    log_dir = os.path.expanduser("~/Library/Logs/VibeMuse") if sys.platform == "darwin" else os.path.expanduser("~/.vibemuse/logs")
     today = datetime.now().strftime("%Y-%m-%d")
-    return os.path.join(log_dir, f"vibescribe_{today}.log")
+    return os.path.join(log_dir, f"vibemuse_{today}.log")

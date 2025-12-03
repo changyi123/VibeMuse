@@ -1,11 +1,11 @@
-# VibeScribe 快速开始指南
+# VibeMuse 快速开始指南
 
 ## 🎯 新用户3步走
 
 ### 1️⃣ 下载代码
 ```bash
-git clone https://gitee.com/your-username/VibeScribe.git
-cd VibeScribe
+git clone https://gitee.com/your-username/VibeMuse.git
+cd VibeMuse
 ```
 
 ### 2️⃣ 一键启动  
@@ -53,7 +53,7 @@ cd VibeScribe
 ```
 
 安装后可以：
-- 从启动台启动 VibeScribe
+- 从启动台启动 VibeMuse
 - 通过 Spotlight 搜索启动
 - 像其他macOS应用一样使用
 

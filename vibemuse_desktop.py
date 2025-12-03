@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-VibeScribe 桌面版
+VibeMuse 桌面版
 系统托盘运行，支持后台录音
 """
 
@@ -36,8 +36,8 @@ from utils.logger import setup_logger, get_log_file_path
 logger = setup_logger(__name__)
 
 
-class VibeScribeService:
-    """简化的 VibeScribe 服务类，避免信号处理问题"""
+class VibeMuseService:
+    """简化的 VibeMuse 服务类，避免信号处理问题"""
     
     def __init__(self):
         # 桌面应用模式，直接加载或创建配置，避免交互式设置
@@ -407,7 +407,7 @@ class VibeScribeService:
                 'text': text
             }
             logger.info(f"📤 更新编辑器状态: {status}, 文本: '{text[:50]}{'...' if len(text) > 50 else ''}'")
-            with open('/tmp/vibescribe_status.txt', 'w', encoding='utf-8') as f:
+            with open('/tmp/vibemuse_status.txt', 'w', encoding='utf-8') as f:
                 json.dump(status_data, f, ensure_ascii=False, indent=2)
         except Exception as e:
             logger.error(f"更新编辑器状态失败: {e}")
@@ -451,7 +451,7 @@ class VibeScribeService:
         """处理复制结果"""
         logger.info("✅ 文本已复制到剪贴板")
         try:
-            text_file = '/tmp/vibescribe_text.txt'
+            text_file = '/tmp/vibemuse_text.txt'
             if os.path.exists(text_file):
                 with open(text_file, 'r', encoding='utf-8') as f:
                     text = f.read()
@@ -467,7 +467,7 @@ class VibeScribeService:
         """处理自动输入结果"""
         logger.info("⌨️ 文本已复制并将自动输入")
         try:
-            text_file = '/tmp/vibescribe_text.txt'
+            text_file = '/tmp/vibemuse_text.txt'
             if os.path.exists(text_file):
                 with open(text_file, 'r', encoding='utf-8') as f:
                     text = f.read()
@@ -493,8 +493,8 @@ class VibeScribeService:
             logger.error(f"❌ 处理自动输入失败: {e}")
 
 
-class VibeScribeDesktop:
-    """VibeScribe 桌面版主类"""
+class VibeMuseDesktop:
+    """VibeMuse 桌面版主类"""
     
     def __init__(self):
         self.vibescribe = None
@@ -508,7 +508,7 @@ class VibeScribeDesktop:
         # 创建状态窗口
         self.create_status_window()
         
-        # 启动 VibeScribe 后台服务
+        # 启动 VibeMuse 后台服务
         self.start_vibescribe_service()
         
         # 创建系统托盘
@@ -558,7 +558,7 @@ class VibeScribeDesktop:
     def create_status_window(self):
         """创建状态显示窗口"""
         self.status_window = tk.Tk()
-        self.status_window.title("🎙️ VibeScribe 语音助手")
+        self.status_window.title("🎙️ VibeMuse 语音助手")
         self.status_window.geometry("450x380")
         self.status_window.resizable(False, False)
         
@@ -576,7 +576,7 @@ class VibeScribeDesktop:
         # 标题
         title_label = tk.Label(
             main_frame,
-            text="🎙️ VibeScribe 语音助手",
+            text="🎙️ VibeMuse 语音助手",
             font=('Arial', 18, 'bold'),
             bg='#f8f9fa',
             fg='#2c3e50'
@@ -712,10 +712,10 @@ class VibeScribeDesktop:
             self.status_window.protocol("WM_DELETE_WINDOW", self.quit_application)
     
     def start_vibescribe_service(self):
-        """启动 VibeScribe 后台服务"""
+        """启动 VibeMuse 后台服务"""
         try:
             # 使用简化的服务类
-            self.vibescribe = VibeScribeService()
+            self.vibescribe = VibeMuseService()
             
             # 延迟启动服务
             def start_service():
@@ -724,15 +724,15 @@ class VibeScribeDesktop:
                         self.is_running = True
                         if self.status_label:
                             self.status_label.config(text="✅ 服务运行中", fg='#27ae60')
-                        logger.info("✅ VibeScribe 服务启动成功")
+                        logger.info("✅ VibeMuse 服务启动成功")
                     else:
                         self.is_running = False
                         if self.status_label:
                             self.status_label.config(text="❌ 服务启动失败", fg='#e74c3c')
-                        logger.error("❌ VibeScribe 服务启动失败")
+                        logger.error("❌ VibeMuse 服务启动失败")
                 except Exception as e:
                     self.is_running = False
-                    logger.error(f"VibeScribe 服务启动错误: {e}")
+                    logger.error(f"VibeMuse 服务启动错误: {e}")
                     if self.status_label:
                         self.status_label.config(text=f"❌ 启动错误: {str(e)[:20]}...", fg='#e74c3c')
                     
@@ -740,7 +740,7 @@ class VibeScribeDesktop:
                     if hasattr(self, 'status_window'):
                         messagebox.showerror(
                             "服务启动失败", 
-                            f"VibeScribe 服务启动失败:\n{str(e)}\n\n请检查:\n1. 麦克风权限\n2. 依赖包是否完整\n3. 重启应用尝试"
+                            f"VibeMuse 服务启动失败:\n{str(e)}\n\n请检查:\n1. 麦克风权限\n2. 依赖包是否完整\n3. 重启应用尝试"
                         )
             
             # 延迟启动
@@ -748,7 +748,7 @@ class VibeScribeDesktop:
             
         except Exception as e:
             self.is_running = False
-            error_msg = f"VibeScribe 初始化错误: {e}"
+            error_msg = f"VibeMuse 初始化错误: {e}"
             logger.error(error_msg)
             if self.status_label:
                 self.status_label.config(text="❌ 初始化失败", fg='#e74c3c')
@@ -827,9 +827,9 @@ class VibeScribeDesktop:
         # 创建托盘图标
         icon_image = create_icon_image()
         self.tray_icon = pystray.Icon(
-            "VibeScribe",
+            "VibeMuse",
             icon_image,
-            "VibeScribe 语音助手",
+            "VibeMuse 语音助手",
             menu=create_menu()
         )
     
@@ -856,7 +856,7 @@ class VibeScribeDesktop:
         self.status_window.lift()
     
     def restart_service(self, icon=None, item=None):
-        """重启 VibeScribe 服务"""
+        """重启 VibeMuse 服务"""
         if self.vibescribe:
             self.vibescribe.should_exit = True
         
@@ -917,7 +917,7 @@ class VibeScribeDesktop:
     def show_settings(self):
         """显示设置窗口"""
         settings_window = tk.Toplevel(self.status_window)
-        settings_window.title("⚙️ VibeScribe 设置")
+        settings_window.title("⚙️ VibeMuse 设置")
         settings_window.geometry("520x800")
         settings_window.resizable(True, True)
         
@@ -996,7 +996,7 @@ class VibeScribeDesktop:
         # 标题
         title_label = tk.Label(
             main_frame,
-            text="⚙️ VibeScribe 配置",
+            text="⚙️ VibeMuse 配置",
             font=('Arial', 16, 'bold'),
             bg='#f8f9fa',
             fg='#2c3e50'
@@ -1652,7 +1652,7 @@ class VibeScribeDesktop:
                     result = messagebox.askyesno(
                         "配置Whisper模型",
                         "🤖 检测到您还没有下载语音识别模型。\n\n"
-                        "VibeScribe需要Whisper模型来识别语音。\n"
+                        "VibeMuse需要Whisper模型来识别语音。\n"
                         "您可以在设置中下载模型。\n\n"
                         "是否现在打开设置页面？",
                         icon='info'
@@ -2140,7 +2140,7 @@ class VibeScribeDesktop:
     def show_log(self):
         """显示日志文件"""
         log_window = tk.Toplevel(self.status_window)
-        log_window.title("📋 VibeScribe 日志")
+        log_window.title("📋 VibeMuse 日志")
         log_window.geometry("800x600")
         log_window.resizable(True, True)
         
@@ -2152,7 +2152,7 @@ class VibeScribeDesktop:
         log_file_path = get_log_file_path()
         title_label = tk.Label(
             main_frame,
-            text="📋 VibeScribe 运行日志",
+            text="📋 VibeMuse 运行日志",
             font=('Arial', 16, 'bold'),
             bg='#f8f9fa',
             fg='#2c3e50'
@@ -2269,7 +2269,7 @@ class VibeScribeDesktop:
     
     def quit_application(self, icon=None, item=None):
         """退出应用程序"""
-        if messagebox.askokcancel("退出", "确定要退出 VibeScribe 吗？"):
+        if messagebox.askokcancel("退出", "确定要退出 VibeMuse 吗？"):
             if self.vibescribe:
                 self.vibescribe.should_exit = True
             if self.tray_icon:
@@ -2287,7 +2287,7 @@ class VibeScribeDesktop:
 
 def main():
     """主函数"""
-    print("🚀 启动 VibeScribe 桌面版...")
+    print("🚀 启动 VibeMuse 桌面版...")
     
     # 检查依赖
     missing_deps = []
@@ -2305,7 +2305,7 @@ def main():
         print("\n继续运行但无托盘功能...")
     
     # 启动桌面应用
-    app = VibeScribeDesktop()
+    app = VibeMuseDesktop()
     app.run()
 
 

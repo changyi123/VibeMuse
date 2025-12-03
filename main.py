@@ -19,7 +19,7 @@ from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-class VibeScribe:
+class VibeMuse:
     def __init__(self, quick_start=False, engine_args=None):
         # 设置信号处理器用于优雅退出
         signal.signal(signal.SIGINT, self._signal_handler)
@@ -486,7 +486,7 @@ class VibeScribe:
                 print("❌ 无效选择")
         
     def setup_components(self):
-        logger.info("初始化 VibeScribe 组件...")
+        logger.info("初始化 VibeMuse 组件...")
         
         # 音频录制器
         self.audio_recorder = AudioRecorder(
@@ -1062,7 +1062,7 @@ class VibeScribe:
     
     def run(self):
         print("\n" + "="*50)
-        print("🎙️ VibeScribe 正在运行")
+        print("🎙️ VibeMuse 正在运行")
         print("="*50)
         
         # 显示使用说明
@@ -1118,7 +1118,7 @@ class VibeScribe:
                     break
                     
         except KeyboardInterrupt:
-            logger.info("\n正在退出 VibeScribe...")
+            logger.info("\n正在退出 VibeMuse...")
         finally:
             if hasattr(self, 'keyboard_listener'):
                 self.keyboard_listener.stop()
@@ -1127,7 +1127,7 @@ def main():
     try:
         # 检查命令行参数
         import argparse
-        parser = argparse.ArgumentParser(description='VibeScribe 语音转文字工具')
+        parser = argparse.ArgumentParser(description='VibeMuse 语音转文字工具')
         parser.add_argument('--engine', choices=['whisper', 'vosk'], help='直接指定语音引擎，跳过选择')
         parser.add_argument('--whisper-model', choices=['tiny', 'base', 'small', 'medium', 'large'], 
                           default='small', help='Whisper模型大小 (默认: small)')
@@ -1142,13 +1142,13 @@ def main():
         if args.quick or args.engine or args.output_mode or args.hotkey:
             # 快速启动模式
             print("🚀 快速启动模式")
-            app = VibeScribe(quick_start=True, engine_args=args)
+            app = VibeMuse(quick_start=True, engine_args=args)
         else:
-            app = VibeScribe()
+            app = VibeMuse()
         
         app.run()
     except KeyboardInterrupt:
-        logger.info("\n正在退出 VibeScribe...")
+        logger.info("\n正在退出 VibeMuse...")
     except Exception as e:
         logger.error(f"程序错误: {e}")
         import traceback
