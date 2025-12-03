@@ -77,9 +77,10 @@ class VibeMuseService:
             'sample_rate': 16000,
             'channels': 1,
             'chunk_size': 1024,
-            'ai_provider': 'qwen',
-            'qwen_api_key': '',
-            'qwen_model': 'qwen-turbo'
+            'ai_provider': 'none',
+            'api_key': '',
+            'api_base': '',
+            'model': 'qwen-turbo'
         }
         
         with open('config.json', 'w', encoding='utf-8') as f:
@@ -746,9 +747,10 @@ class VibeMuseDesktop:
                     'sample_rate': 16000,
                     'channels': 1,
                     'chunk_size': 1024,
-                    'ai_provider': 'qwen',
-                    'qwen_api_key': '',
-                    'qwen_model': 'qwen-turbo'
+                    'ai_provider': 'none',
+                    'api_key': '',
+                    'api_base': '',
+                    'model': 'qwen-turbo'
                 }
                 # 保存默认配置
                 with open('config.json', 'w', encoding='utf-8') as f:
@@ -1335,7 +1337,9 @@ class VibeMuseDesktop:
         tk.Radiobutton(
             engine_frame, text="Whisper (本地)", variable=config_vars['speech_engine'], 
             value='whisper', bg='#f8f9fa', font=('Arial', 11),
-            padx=10, pady=8, cursor='hand2'
+            padx=10, pady=8, cursor='hand2',
+            bd=1, highlightthickness=1,  # 修复macOS点击问题
+            highlightbackground='#f8f9fa', highlightcolor='#f8f9fa'
         ).pack(anchor='w', padx=15, pady=5, fill='x')
         
         # Whisper模型设置
@@ -1372,7 +1376,9 @@ class VibeMuseDesktop:
             radio = tk.Radiobutton(
                 model_frame, text=display_text, variable=config_vars['whisper_model'],
                 value=value, bg='#f8f9fa', font=('Arial', 11),
-                padx=10, pady=8, cursor='hand2'
+                padx=10, pady=8, cursor='hand2',
+                bd=1, highlightthickness=1,  # 修复macOS点击问题
+                highlightbackground='#f8f9fa', highlightcolor='#f8f9fa'
             )
             radio.pack(anchor='w', padx=15, pady=5, fill='x')
         
@@ -1418,7 +1424,9 @@ class VibeMuseDesktop:
             tk.Radiobutton(
                 lang_frame, text=label, variable=config_vars['language'],
                 value=value, bg='#f8f9fa', font=('Arial', 11),
-                padx=10, pady=8, cursor='hand2'
+                padx=10, pady=8, cursor='hand2',
+                bd=1, highlightthickness=1,  # 修复macOS点击问题
+                highlightbackground='#f8f9fa', highlightcolor='#f8f9fa'
             ).pack(anchor='w', padx=15, pady=5, fill='x')
         
         # 输出模式设置
@@ -1431,7 +1439,9 @@ class VibeMuseDesktop:
             tk.Radiobutton(
                 output_frame, text=label, variable=config_vars['output_mode'],
                 value=value, bg='#f8f9fa', font=('Arial', 11),
-                padx=10, pady=8, cursor='hand2'
+                padx=10, pady=8, cursor='hand2',
+                bd=1, highlightthickness=1,  # 修复macOS点击问题
+                highlightbackground='#f8f9fa', highlightcolor='#f8f9fa'
             ).pack(anchor='w', padx=15, pady=5, fill='x')
         
         # 增强模式设置
@@ -1442,7 +1452,9 @@ class VibeMuseDesktop:
         enhance_checkbox = tk.Checkbutton(
             enhance_frame, text="启用AI文本增强", variable=config_vars['enhance_mode'],
             bg='#f8f9fa', font=('Arial', 11),
-            padx=10, pady=8, cursor='hand2'
+            padx=10, pady=8, cursor='hand2',
+            bd=1, highlightthickness=1,  # 修复macOS点击问题
+            highlightbackground='#f8f9fa', highlightcolor='#f8f9fa'
         )
         enhance_checkbox.pack(anchor='w', padx=15, pady=8, fill='x')
         
@@ -1459,10 +1471,10 @@ class VibeMuseDesktop:
             bg='#f8f9fa', fg='#2c3e50'
         ).pack(side='left')
         
-        config_vars['ai_provider'] = tk.StringVar(value=self.config.get('ai_provider', 'qwen'))
+        config_vars['ai_provider'] = tk.StringVar(value=self.config.get('ai_provider', 'none'))
         provider_combo = ttk.Combobox(
             provider_frame, textvariable=config_vars['ai_provider'],
-            values=['qwen', 'gitee', 'anthropic', 'openai', 'none'],
+            values=['none', 'qwen', 'deepseek'],
             state='readonly', width=15
         )
         provider_combo.pack(side='left', padx=(10, 0))
@@ -1579,23 +1591,27 @@ class VibeMuseDesktop:
         )
         topp_scale.pack(side='top')
         
-        # 根据AI服务商更新模型选项
+        # 根据AI服务商更新模型选项和API Base
         def update_model_options(*args):
             provider = config_vars['ai_provider'].get()
             if provider == 'qwen':
-                models = ['qwen-turbo', 'qwen-plus', 'qwen-max']
-            elif provider == 'gitee':
-                models = ['DeepSeek-R1', 'Qwen2.5-7B-Instruct', 'Yi-1.5-9B-Chat', 'glm-4-flash']
-            elif provider == 'anthropic':
-                models = ['claude-3-haiku-20240307', 'claude-3-5-sonnet-20241022']
-            elif provider == 'openai':
-                models = ['gpt-3.5-turbo', 'gpt-4', 'deepseek-chat', 'moonshot-v1-8k']
+                models = ['qwen-turbo', 'qwen-plus', 'qwen-max', 'qwen2.5-instruct']
+                default_api_base = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+            elif provider == 'deepseek':
+                models = ['deepseek-chat', 'DeepSeek-R1', 'deepseek-coder']
+                default_api_base = 'https://api.deepseek.com'
             else:
                 models = []
+                default_api_base = ''
             
+            # 更新模型选项
             model_combo['values'] = models
             if models and config_vars['ai_model'].get() not in models:
                 config_vars['ai_model'].set(models[0])
+            
+            # 如果API Base为空，自动填入默认值
+            if not config_vars['api_base'].get() and default_api_base:
+                config_vars['api_base'].set(default_api_base)
         
         # 绑定事件
         config_vars['ai_provider'].trace('w', update_model_options)
@@ -1708,10 +1724,8 @@ class VibeMuseDesktop:
             width=15,
             bg='white',
             fg='#2c3e50',
-            relief='solid',
-            bd=1,
-            highlightthickness=1,
-            highlightcolor='#3498db'
+            relief='solid', bd=1, highlightthickness=1,  # 修复macOS点击问题
+            highlightcolor='#3498db', highlightbackground='#ecf0f1'
         )
         custom_entry.pack(side='left', padx=(5, 10), ipady=3)
         self.add_entry_hover_effect(custom_entry)
