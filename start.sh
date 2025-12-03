@@ -67,9 +67,25 @@ if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
         pip3 install pyobjc-framework-Quartz pyobjc-framework-ApplicationServices --quiet || true
     fi
     
-    # 安装核心依赖
-    pip3 install "${MISSING_DEPS[@]}" --quiet
-    echo "✅ 依赖安装完成"
+    # 升级pip避免版本问题
+    echo "🔧 升级pip..."
+    python3 -m pip install --upgrade pip --quiet || echo "⚠️ pip升级失败，继续..."
+    
+    # 安装核心依赖 - 使用更好的策略
+    echo "📦 安装核心依赖..."
+    if python3 -m pip install --only-binary=all --prefer-binary "${MISSING_DEPS[@]}" --quiet; then
+        echo "✅ 依赖安装完成 (预编译包)"
+    else
+        echo "⚠️ 预编译安装失败，尝试标准安装..."
+        if pip3 install "${MISSING_DEPS[@]}" --quiet; then
+            echo "✅ 依赖安装完成"
+        else
+            echo "❌ 依赖安装失败，请手动安装："
+            echo "   pip3 install transformers torch librosa"
+            echo "   然后重新运行 ./start.sh"
+            exit 1
+        fi
+    fi
 fi
 
 # macOS权限提醒
