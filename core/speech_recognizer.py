@@ -70,43 +70,87 @@ class SpeechRecognizer:
             raise ValueError(f"Unsupported speech engine: {self.engine}")
     
     def _init_whisper(self):
-        """初始化 Whisper 引擎 - 延迟加载模式"""
+        """初始化 Whisper 引擎 - 使用transformers + Gitee镜像"""
         try:
-            import whisper
+            import transformers
+            import os
+            
+            # 设置Gitee镜像环境变量
+            os.environ['HF_ENDPOINT'] = 'https://hf-api.gitee.com'
+            os.environ['HF_HOME'] = os.path.expanduser('~/.cache/gitee-ai')
+            os.environ['HUGGINGFACE_HUB_CACHE'] = os.path.expanduser('~/.cache/gitee-ai')
+            
+            # 强制设置Gitee镜像
+            import huggingface_hub
+            huggingface_hub.constants.HUGGINGFACE_HUB_CACHE = os.path.expanduser('~/.cache/gitee-ai')
+            huggingface_hub.constants.HF_HUB_CACHE = os.path.expanduser('~/.cache/gitee-ai')
             
             # 获取模型大小
             self.model_size = self.config.get('whisper_model', 'small')
-            self.whisper_model = None  # 延迟加载
+            self.whisper_pipeline = None  # 延迟加载
             
-            logger.info(f"🎤 Whisper 引擎已初始化")
+            # 模型名称映射（使用openai官方路径，Gitee镜像会自动处理）
+            self.model_names = {
+                'base': 'openai/whisper-base', 
+                'small': 'openai/whisper-small'
+            }
+            
+            logger.info(f"🎤 Whisper 引擎已初始化 (Transformers + Gitee镜像)")
             logger.info(f"📦 配置模型: {self.model_size}")
             logger.info(f"🌍 识别语言: {'中文' if self.language == 'zh' else '英文' if self.language == 'en' else '自动检测'}")
-            logger.info(f"⏰ 模型将在首次使用时加载")
+            logger.info(f"🔗 使用镜像: {os.environ.get('HF_ENDPOINT')}")
+            logger.info(f"💾 缓存目录: {os.environ.get('HF_HOME')}")
+            logger.info(f"⏰ 模型将在首次使用时从Gitee下载")
             
         except ImportError:
-            logger.error("❌ openai-whisper 未安装")
-            logger.info("请运行: pip install openai-whisper")
-            raise ImportError("openai-whisper package not found")
+            logger.error("❌ transformers 未安装")
+            logger.info("请运行: pip install transformers torch librosa")
+            raise ImportError("transformers package not found")
     
     def _load_whisper_model_if_needed(self):
-        """按需加载 Whisper 模型"""
-        if self.whisper_model is None:
+        """按需加载 Whisper 模型 - 使用transformers"""
+        if self.whisper_pipeline is None:
             try:
-                import whisper
+                from transformers import pipeline
+                import torch
                 
-                logger.info(f"🔄 首次使用，正在加载 Whisper 模型: {self.model_size}")
-                logger.info("📥 如果模型未下载，将自动下载...")
+                # 获取模型名称
+                model_name = self.model_names.get(self.model_size, f'openai/whisper-{self.model_size}')
                 
-                self.whisper_model = whisper.load_model(self.model_size)
+                logger.info(f"🔄 首次使用，正在从Gitee加载模型: {model_name}")
+                logger.info(f"🔗 下载地址: {os.environ.get('HF_ENDPOINT')}")
                 
-                logger.info(f"✅ Whisper 模型加载成功")
-                logger.info(f"📦 模型详情: whisper-{self.model_size}")
-                logger.info(f"🏢 模型来源: OpenAI")
+                # 设置设备
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+                logger.info(f"💻 使用设备: {device}")
+                
+                # 创建pipeline，显式设置使用Gitee镜像
+                from huggingface_hub import hf_hub_url
+                
+                logger.info(f"🌐 强制使用Gitee镜像下载...")
+                
+                self.whisper_pipeline = pipeline(
+                    "automatic-speech-recognition",
+                    model=model_name,
+                    device=device,
+                    torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+                    trust_remote_code=True
+                )
+                
+                logger.info(f"✅ Transformers模型加载成功")
+                logger.info(f"📦 模型详情: {model_name}")
+                logger.info(f"🏢 模型来源: HuggingFace (Gitee镜像)")
                 logger.info(f"📊 模型规模: {self._get_model_size_desc(self.model_size)}")
+                logger.info(f"💾 缓存位置: {os.environ.get('HF_HOME')}")
                 
             except Exception as e:
-                logger.error(f"❌ Whisper 模型加载失败: {e}")
-                raise
+                logger.error(f"❌ Transformers模型加载失败: {e}")
+                logger.info(f"🔧 可能的解决方案:")
+                logger.info(f"   1. 检查网络连接")
+                logger.info(f"   2. 运行: pip install transformers torch librosa")
+                logger.info(f"   3. 清理缓存: rm -rf ~/.cache/gitee-ai")
+                raise e
+    
     
     def _init_vosk(self):
         """初始化 Vosk 引擎（保留兼容）"""
@@ -170,114 +214,94 @@ class SpeechRecognizer:
             return ""
     
     def _recognize_whisper(self, audio_data):
-        """使用 Whisper 识别"""
-        # 创建临时文件保存音频
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp_file:
-            try:
-                # 转换音频格式
-                logger.debug(f"🔍 原始音频数据: {type(audio_data)}, dtype={getattr(audio_data, 'dtype', 'N/A')}")
-                
-                # 确保是numpy数组
-                if not isinstance(audio_data, np.ndarray):
-                    logger.error(f"❌ 期望numpy数组，获得: {type(audio_data)}")
-                    return ""
-                
-                # 确保是float32格式，已经是[-1,1]范围
-                if audio_data.dtype != np.float32:
-                    logger.debug(f"🔄 转换数据格式从 {audio_data.dtype} 到 float32")
-                    if audio_data.dtype == np.int16:
-                        audio_data = audio_data.astype(np.float32) / 32768.0
-                    elif audio_data.dtype == np.int32:
-                        audio_data = audio_data.astype(np.float32) / 2147483648.0
-                    else:
-                        audio_data = audio_data.astype(np.float32)
-                
-                # 确保是单声道
-                if len(audio_data.shape) > 1:
-                    logger.debug("🔄 转换为单声道")
-                    audio_data = np.mean(audio_data, axis=1)
-                
-                # 检查音频范围和质量
-                max_val = np.max(np.abs(audio_data))
-                mean_val = np.mean(np.abs(audio_data))
-                duration = len(audio_data) / self.sample_rate
-                
-                logger.info(f"🎵 音频统计: 时长={duration:.1f}s, 最大值={max_val:.3f}, 均值={mean_val:.3f}")
-                
-                if max_val == 0:
-                    logger.warning("⚠️ 音频数据全为零，没有录到声音")
-                    return ""
-                
-                if mean_val < 0.001:
-                    logger.warning(f"⚠️ 音频信号太弱 (均值: {mean_val:.6f})，可能声音太小或麦克风有问题")
-                    
-                if duration < 0.5:
-                    logger.warning(f"⚠️ 录音时间太短 ({duration:.1f}s)，可能影响识别效果")
-                
-                # 轻微归一化（如果超出范围）
-                if max_val > 1.0:
-                    logger.debug(f"🔄 归一化音频数据 (原最大值: {max_val:.3f})")
-                    audio_data = audio_data / max_val
-                
-                # 保存为wav文件
-                import scipy.io.wavfile as wavfile
-                # 转回int16格式保存
-                audio_int16 = (audio_data * 32767).astype(np.int16)
-                wavfile.write(temp_file.name, self.sample_rate, audio_int16)
-                
-                # 使用 Whisper 识别 - 直接传入音频数组，避免依赖 FFmpeg
-                logger.info(f"🔍 使用 Whisper 直接识别音频数组 (避免FFmpeg依赖)")
-                
-                # 设置识别语言
-                language_code = 'chinese' if self.language == 'zh' else 'english' if self.language == 'en' else None
-                logger.info(f"🌍 识别语言: {language_code}")
-                
-                # 确保模型已加载
-                self._load_whisper_model_if_needed()
-                
-                # 直接使用音频数组，不依赖外部文件和 FFmpeg
-                result = self.whisper_model.transcribe(
-                    audio_data,  # 直接使用音频数组而不是文件
-                    language=language_code,
-                    fp16=False,  # 兼容性更好
-                    verbose=False,
-                    no_speech_threshold=0.6,  # 降低无语音阈值
-                    logprob_threshold=-1.0    # 降低概率阈值
-                )
-                
-                text = result["text"].strip()
-                
-                # 获取更多识别信息
-                no_speech_prob = result.get("no_speech_prob", 0.0)
-                language_prob = result.get("language_prob", 0.0)
-                
-                logger.info(f"📝 Whisper 原始结果: '{text}'")
-                logger.info(f"🎯 无语音概率: {no_speech_prob:.3f}, 语言概率: {language_prob:.3f}")
-                
-                # 检查segments获取更详细信息
-                if 'segments' in result and result['segments']:
-                    total_duration = sum(seg.get('end', 0) - seg.get('start', 0) for seg in result['segments'])
-                    logger.info(f"⏱️ 识别片段数: {len(result['segments'])}, 总时长: {total_duration:.1f}s")
-                    
-                    for i, seg in enumerate(result['segments'][:3]):  # 只显示前3个片段
-                        logger.debug(f"   片段{i+1}: '{seg.get('text', '')}' [{seg.get('start', 0):.1f}s-{seg.get('end', 0):.1f}s]")
-                
-                if text:
-                    logger.info(f"✅ Whisper 识别成功: '{text}'")
-                else:
-                    logger.warning(f"⚠️ Whisper 未识别到内容 (无语音概率: {no_speech_prob:.3f})")
-                
-                return text
-                
-            except Exception as e:
-                logger.error(f"❌ Whisper 识别错误: {e}")
+        """使用 Transformers Whisper 识别"""
+        try:
+            # 转换音频格式
+            logger.debug(f"🔍 原始音频数据: {type(audio_data)}, dtype={getattr(audio_data, 'dtype', 'N/A')}")
+            
+            # 确保是numpy数组
+            if not isinstance(audio_data, np.ndarray):
+                logger.error(f"❌ 期望numpy数组，获得: {type(audio_data)}")
                 return ""
-            finally:
-                # 清理临时文件
-                try:
-                    os.unlink(temp_file.name)
-                except:
-                    pass
+            
+            # 确保是float32格式，已经是[-1,1]范围
+            if audio_data.dtype != np.float32:
+                logger.debug(f"🔄 转换数据格式从 {audio_data.dtype} 到 float32")
+                if audio_data.dtype == np.int16:
+                    audio_data = audio_data.astype(np.float32) / 32768.0
+                elif audio_data.dtype == np.int32:
+                    audio_data = audio_data.astype(np.float32) / 2147483648.0
+                else:
+                    audio_data = audio_data.astype(np.float32)
+            
+            # 确保是单声道
+            if len(audio_data.shape) > 1:
+                logger.debug("🔄 转换为单声道")
+                audio_data = np.mean(audio_data, axis=1)
+            
+            # 检查音频范围和质量
+            max_val = np.max(np.abs(audio_data))
+            mean_val = np.mean(np.abs(audio_data))
+            duration = len(audio_data) / self.sample_rate
+            
+            logger.info(f"🎵 音频统计: 时长={duration:.1f}s, 最大值={max_val:.3f}, 均值={mean_val:.3f}")
+            
+            if max_val == 0:
+                logger.warning("⚠️ 音频数据全为零，没有录到声音")
+                return ""
+            
+            if mean_val < 0.001:
+                logger.warning(f"⚠️ 音频信号太弱 (均值: {mean_val:.6f})，可能声音太小或麦克风有问题")
+                
+            if duration < 0.5:
+                logger.warning(f"⚠️ 录音时间太短 ({duration:.1f}s)，可能影响识别效果")
+            
+            # 轻微归一化（如果超出范围）
+            if max_val > 1.0:
+                logger.debug(f"🔄 归一化音频数据 (原最大值: {max_val:.3f})")
+                audio_data = audio_data / max_val
+            
+            logger.info(f"🔍 使用 Transformers Whisper 识别")
+            
+            # 设置识别语言
+            language_code = 'chinese' if self.language == 'zh' else 'english' if self.language == 'en' else None
+            logger.info(f"🌍 识别语言: {language_code or '自动检测'}")
+            
+            # 确保模型已加载
+            self._load_whisper_model_if_needed()
+            
+            # 使用transformers pipeline进行识别
+            # 准备音频输入（需要包含采样率）
+            audio_input = {
+                "array": audio_data,
+                "sampling_rate": self.sample_rate
+            }
+            
+            # 设置识别参数 - 强制使用中文识别避免语言检测错误
+            generate_kwargs = {
+                "language": language_code or "chinese",  # 默认中文
+                "task": "transcribe"  # 确保是转录而不是翻译
+            }
+            
+            result = self.whisper_pipeline(
+                audio_input,
+                generate_kwargs=generate_kwargs
+            )
+            
+            text = result.get("text", "").strip()
+            
+            logger.info(f"📝 Transformers Whisper 结果: '{text}'")
+            
+            if text:
+                logger.info(f"✅ Transformers Whisper 识别成功: '{text}'")
+            else:
+                logger.warning(f"⚠️ Transformers Whisper 未识别到内容")
+            
+            return text
+            
+        except Exception as e:
+            logger.error(f"❌ Transformers Whisper 识别错误: {e}")
+            return ""
     
     def _recognize_vosk(self, audio_data):
         """使用 Vosk 识别（兼容保留）"""

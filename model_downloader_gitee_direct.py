@@ -34,13 +34,23 @@ class GiteeDirectDownloader:
         }
     
     def check_model_exists(self, model_name):
-        """检查模型是否已存在"""
-        model_path = self.cache_dir / f"{model_name}.pt"
-        if model_path.exists():
-            size_mb = model_path.stat().st_size / 1024 / 1024
+        """检查模型是否已存在（支持.pt和.bin格式）"""
+        model_path_pt = self.cache_dir / f"{model_name}.pt"
+        model_path_bin = self.cache_dir / f"{model_name}.bin"
+        
+        # 优先检查.pt格式
+        if model_path_pt.exists():
+            size_mb = model_path_pt.stat().st_size / 1024 / 1024
             if size_mb > 100:  # 大于100MB认为有效
-                return True, model_path, f"{size_mb:.0f}MB"
-        return False, model_path, "0MB"
+                return True, model_path_pt, f"{size_mb:.0f}MB"
+        
+        # 检查.bin格式
+        if model_path_bin.exists():
+            size_mb = model_path_bin.stat().st_size / 1024 / 1024
+            if size_mb > 100:  # 大于100MB认为有效
+                return True, model_path_bin, f"{size_mb:.0f}MB (.bin)"
+                
+        return False, model_path_pt, "0MB"
     
     def download_with_progress(self, url, file_path, model_name):
         """带进度条的下载"""
@@ -151,25 +161,55 @@ class GiteeDirectDownloader:
         
         print(f"\n🎯 使用自定义链接下载 {model_name} 模型")
         print(f"🔗 下载链接: {custom_url}")
-        print(f"📁 保存到: {model_path}")
         
-        # 下载到临时文件
-        temp_path = model_path.with_suffix('.downloading')
+        # 先下载到临时文件
+        temp_path = self.cache_dir / f"{model_name}.downloading"
         
         success = self.download_with_progress(custom_url, temp_path, model_name)
         
         if success and temp_path.exists():
             file_size = temp_path.stat().st_size
             if file_size > 10 * 1024 * 1024:  # 大于10MB
-                shutil.move(temp_path, model_path)
+                # 检查下载的文件格式，根据实际内容判断
+                final_path = self._detect_and_rename_file(temp_path, model_name)
+                
                 print(f"🎉 模型 {model_name} 下载成功!")
                 print(f"💾 文件大小: {file_size / 1024 / 1024:.0f} MB")
+                print(f"📝 格式: {final_path.suffix}")
+                print(f"📁 保存到: {final_path}")
                 return True
             else:
                 print(f"❌ 文件过小 ({file_size/1024/1024:.1f}MB)，可能下载不完整")
                 temp_path.unlink(missing_ok=True)
         
         return False
+    
+    def _detect_and_rename_file(self, temp_path, model_name):
+        """检测文件格式并重命名"""
+        import torch
+        
+        try:
+            # 尝试加载文件检测格式
+            content = torch.load(temp_path, map_location="cpu")
+            
+            # 检查是否是完整的whisper模型（包含dims）
+            if isinstance(content, dict) and "dims" in content and "model_state_dict" in content:
+                # 这是.pt格式（完整模型）
+                final_path = self.cache_dir / f"{model_name}.pt"
+                print(f"🔍 检测到.pt格式（完整模型）")
+            else:
+                # 这是.bin格式（仅权重）
+                final_path = self.cache_dir / f"{model_name}.bin"
+                print(f"🔍 检测到.bin格式（权重文件）")
+                
+        except Exception as e:
+            # 无法检测，默认为.pt格式
+            print(f"⚠️ 无法检测文件格式，默认为.pt: {e}")
+            final_path = self.cache_dir / f"{model_name}.pt"
+        
+        # 移动文件到最终位置
+        shutil.move(temp_path, final_path)
+        return final_path
     
     def download_recommended(self):
         """下载推荐模型"""

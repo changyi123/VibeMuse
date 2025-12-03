@@ -407,10 +407,37 @@ class UnifiedRecordingEditor:
             self.root.quit()
         # 录音和处理阶段不允许关闭
     
+    def _safe_remove_file(self, file_path):
+        """安全删除文件"""
+        try:
+            import os
+            if os.path.exists(file_path):
+                os.remove(file_path)
+                print(f"DEBUG: 已删除状态文件: {file_path}")
+        except Exception as e:
+            print(f"DEBUG: 删除文件失败: {e}")
+    
     def start_status_monitor(self):
         """启动状态监听线程"""
+        # 启动前清理可能存在的旧状态文件
+        self._clear_stale_status()
         monitor_thread = threading.Thread(target=self.monitor_status_file, daemon=True)
         monitor_thread.start()
+    
+    def _clear_stale_status(self):
+        """清理可能存在的旧状态文件"""
+        try:
+            import os
+            status_file = "/tmp/vibemuse_status.txt"
+            if os.path.exists(status_file):
+                # 检查文件是否是最近创建的（5秒内）
+                import time
+                file_age = time.time() - os.path.getctime(status_file)
+                if file_age > 5:  # 超过5秒的状态文件认为是旧的
+                    os.remove(status_file)
+                    print(f"DEBUG: 清理旧状态文件，文件年龄: {file_age:.1f}秒")
+        except Exception as e:
+            print(f"DEBUG: 清理旧状态文件失败: {e}")
     
     def monitor_status_file(self):
         """监听状态文件的变化"""
@@ -434,7 +461,8 @@ class UnifiedRecordingEditor:
                             self.switch_to_editing(text)
                         
                         self.root.after(0, switch_with_text)
-                        os.remove(status_file)  # 清理状态文件
+                        # 延迟删除状态文件，确保状态切换完成
+                        self.root.after(100, lambda: self._safe_remove_file(status_file))
                         break
                 
                 time.sleep(0.2)

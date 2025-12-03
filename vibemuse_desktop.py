@@ -153,6 +153,13 @@ class VibeMuseService:
     def _setup_keyboard_listener(self):
         """设置键盘监听"""
         try:
+            # 在macOS上检查权限
+            if sys.platform == 'darwin':
+                permission_ok = self._check_macos_permissions()
+                if not permission_ok:
+                    logger.error("❌ macOS权限检查失败")
+                    return
+            
             logger.info("🔧 设置键盘监听器...")
             self.keyboard_listener = keyboard.Listener(
                 on_press=self.on_press,
@@ -160,12 +167,172 @@ class VibeMuseService:
             )
             self.keyboard_listener.start()
             logger.info("✅ 键盘监听器启动成功")
+            
+            # 启动后测试热键响应
+            self._test_hotkey_response()
+            
         except Exception as e:
             logger.error(f"❌ 键盘监听器启动失败: {e}")
             logger.warning("⚠️ 可能需要在 系统偏好设置 → 安全性与隐私 → 辅助功能 中授权")
+            self._show_permission_guide()
+    
+    def _check_macos_permissions(self):
+        """检查macOS权限"""
+        try:
+            import subprocess
+            import os
+            
+            # 获取macOS版本
+            result = subprocess.run(['sw_vers', '-productVersion'], 
+                                    capture_output=True, text=True, timeout=5)
+            macos_version = result.stdout.strip()
+            logger.info(f"🖥️ macOS版本: {macos_version}")
+            
+            # 检查辅助功能权限 (Accessibility)
+            accessibility_check = subprocess.run([
+                'osascript', '-e', 
+                'tell application "System Events" to get the name of every process'
+            ], capture_output=True, text=True, timeout=10)
+            
+            if accessibility_check.returncode != 0:
+                logger.error("❌ 辅助功能权限未授予")
+                logger.error(f"错误信息: {accessibility_check.stderr}")
+                return False
+            
+            logger.info("✅ 辅助功能权限检查通过")
+            
+            # 检查输入监控权限 (Input Monitoring) - macOS 10.15+
+            if self._is_macos_catalina_or_later(macos_version):
+                logger.info("🔍 检查输入监控权限 (macOS 10.15+)")
+                # 这个权限很难直接检测，我们依赖实际测试
+                
+            return True
+            
+        except subprocess.TimeoutExpired:
+            logger.error("❌ 权限检查超时")
+            return False
+        except Exception as e:
+            logger.error(f"❌ 权限检查失败: {e}")
+            return False
+    
+    def _is_macos_catalina_or_later(self, version):
+        """检查是否是macOS 10.15 (Catalina)或更高版本"""
+        try:
+            parts = version.split('.')
+            major = int(parts[0])
+            minor = int(parts[1]) if len(parts) > 1 else 0
+            
+            # macOS 11+ 或 10.15+
+            return major >= 11 or (major == 10 and minor >= 15)
+        except:
+            return False
+    
+    def _test_hotkey_response(self):
+        """测试热键响应"""
+        import threading
+        
+        def test_timer():
+            import time
+            time.sleep(3)  # 等待3秒
+            
+            # 检查是否收到过按键事件
+            if not hasattr(self, '_any_key_received'):
+                logger.warning("⚠️ 3秒内未检测到任何按键，可能存在权限问题")
+                logger.info("💡 尝试按任意键测试键盘监听是否工作")
+        
+        # 启动测试计时器
+        test_thread = threading.Thread(target=test_timer, daemon=True)
+        test_thread.start()
+    
+    def _show_permission_guide(self):
+        """显示权限指导"""
+        logger.info("📖 macOS权限设置指南:")
+        logger.info("   1. 打开 系统偏好设置 / 系统设置")
+        logger.info("   2. 进入 安全性与隐私 / 隐私与安全性")
+        logger.info("   3. 点击左侧的 辅助功能 / Accessibility")
+        logger.info("   4. 点击锁图标解锁 (需要管理员密码)")
+        logger.info("   5. 勾选 Python 或 Terminal")
+        logger.info("   6. 如果是macOS 10.15+，还需要设置 输入监控 / Input Monitoring")
+        logger.info("   7. 设置完成后重启VibeMuse")
+        logger.info("")
+        logger.info("🔧 故障排除:")
+        logger.info("   • 如果设置中没有Python，请先运行VibeMuse让系统弹出权限请求")
+        logger.info("   • 某些macOS版本可能需要重启系统才能生效")
+        logger.info("   • 如果使用虚拟环境，Python路径可能不同")
+    
+    def _test_macos_permissions_gui(self):
+        """GUI中的权限测试"""
+        import subprocess
+        from tkinter import messagebox
+        
+        try:
+            # 获取macOS版本
+            result = subprocess.run(['sw_vers', '-productVersion'], 
+                                    capture_output=True, text=True, timeout=5)
+            macos_version = result.stdout.strip()
+            
+            # 检查辅助功能权限
+            accessibility_check = subprocess.run([
+                'osascript', '-e', 
+                'tell application "System Events" to get the name of every process'
+            ], capture_output=True, text=True, timeout=10)
+            
+            # 测试键盘监听是否工作
+            test_msg = f"🖥️ macOS版本: {macos_version}\n\n"
+            
+            if accessibility_check.returncode == 0:
+                test_msg += "✅ 辅助功能权限: 已授予\n"
+            else:
+                test_msg += "❌ 辅助功能权限: 未授予\n"
+                test_msg += f"错误: {accessibility_check.stderr.strip()}\n"
+            
+            # 检查键盘监听器状态
+            if hasattr(self, 'keyboard_listener') and self.keyboard_listener:
+                if self.keyboard_listener.running:
+                    test_msg += "✅ 键盘监听器: 运行中\n"
+                else:
+                    test_msg += "❌ 键盘监听器: 已停止\n"
+            else:
+                test_msg += "❌ 键盘监听器: 未启动\n"
+            
+            # 检查是否收到过按键
+            if hasattr(self, '_any_key_received') and self._any_key_received:
+                test_msg += "✅ 按键检测: 正常工作\n"
+            else:
+                test_msg += "⚠️ 按键检测: 未收到按键\n"
+            
+            test_msg += "\n📖 解决方案:\n"
+            
+            if accessibility_check.returncode != 0:
+                test_msg += "1. 打开 系统偏好设置 → 安全性与隐私 → 辅助功能\n"
+                test_msg += "2. 解锁并勾选 Python 或 Terminal\n"
+                
+                # 检查是否是新版macOS
+                if self._is_macos_catalina_or_later(macos_version):
+                    test_msg += "3. 同样在 输入监控 中勾选 Python 或 Terminal\n"
+                    test_msg += "4. 重启VibeMuse\n"
+                else:
+                    test_msg += "3. 重启VibeMuse\n"
+            else:
+                if not hasattr(self, '_any_key_received') or not self._any_key_received:
+                    test_msg += "按键监听可能有问题，请尝试:\n"
+                    test_msg += "1. 重启VibeMuse\n"
+                    test_msg += "2. 检查输入监控权限 (macOS 10.15+)\n"
+                    test_msg += "3. 尝试其他热键组合\n"
+                else:
+                    test_msg += "✅ 权限配置正确！热键应该可以正常工作\n"
+            
+            messagebox.showinfo("macOS权限测试", test_msg)
+            
+        except Exception as e:
+            messagebox.showerror("权限测试失败", f"检测过程出现错误:\n{e}")
+    
     def on_press(self, key):
         """键盘按下事件"""
         try:
+            # 标记收到按键，用于权限测试
+            self._any_key_received = True
+            
             hotkey = self.config['hotkey']
             logger.debug(f"🔍 按键按下: {key}, 热键配置: {hotkey}")
             
@@ -283,6 +450,9 @@ class VibeMuseService:
     def start_recording(self):
         """开始录音"""
         logger.info("🎤 开始录音...")
+        
+        # 清理之前的状态文件，防止显示上次的识别结果
+        self._clean_status_files()
         
         output_mode = self.config.get('output_mode', 'direct')
         hotkey_display = self.config.get('hotkey', '热键')
@@ -412,6 +582,21 @@ class VibeMuseService:
         except Exception as e:
             logger.error(f"更新编辑器状态失败: {e}")
     
+    def _clean_status_files(self):
+        """清理状态文件，防止显示上次的识别结果"""
+        try:
+            import os
+            status_files = [
+                '/tmp/vibemuse_status.txt',
+                '/tmp/vibemuse_text.txt'
+            ]
+            for file_path in status_files:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    logger.debug(f"🧹 清理状态文件: {file_path}")
+        except Exception as e:
+            logger.error(f"清理状态文件失败: {e}")
+    
     def _wait_for_unified_editor_result(self):
         """等待统一编辑器结果"""
         if not hasattr(self, 'unified_editor_process') or not self.unified_editor_process:
@@ -508,6 +693,10 @@ class VibeMuseDesktop:
         # 创建状态窗口
         self.create_status_window()
         
+        # macOS权限检查（在窗口创建后）
+        if sys.platform == 'darwin':
+            self._check_macos_permissions_on_startup()
+        
         # 启动 VibeMuse 后台服务
         self.start_vibemuse_service()
         
@@ -554,6 +743,65 @@ class VibeMuseDesktop:
                 'hotkey': 'ctrl+m',
                 'enhance_mode': False
             }
+    
+    def _check_macos_permissions_on_startup(self):
+        """启动时检查macOS权限"""
+        try:
+            import subprocess
+            
+            # 简单检查辅助功能权限
+            accessibility_check = subprocess.run([
+                'osascript', '-e', 
+                'tell application "System Events" to get the name of every process'
+            ], capture_output=True, text=True, timeout=5)
+            
+            if accessibility_check.returncode != 0:
+                # 权限未授予，显示提示
+                from tkinter import messagebox
+                result = messagebox.askyesno(
+                    "需要授权",
+                    "🔐 VibeMuse需要辅助功能权限来监听热键。\n\n"
+                    "请在弹出的系统对话框中点击\"打开系统偏好设置\"，\n"
+                    "然后勾选VibeMuse或Python。\n\n"
+                    "是否现在触发权限请求？",
+                    icon='info'
+                )
+                
+                if result:
+                    # 尝试触发权限请求
+                    self._trigger_permission_request()
+            else:
+                logger.info("✅ macOS权限检查通过")
+                
+        except Exception as e:
+            logger.warning(f"权限检查失败: {e}")
+    
+    def _trigger_permission_request(self):
+        """触发macOS权限请求"""
+        try:
+            # 尝试创建一个临时的键盘监听器来触发权限请求
+            from pynput import keyboard
+            
+            def dummy_handler(key):
+                pass
+            
+            temp_listener = keyboard.Listener(on_press=dummy_handler)
+            temp_listener.start()
+            
+            # 等待一点时间让权限对话框出现
+            import threading
+            import time
+            
+            def stop_temp():
+                time.sleep(0.5)
+                temp_listener.stop()
+            
+            threading.Thread(target=stop_temp, daemon=True).start()
+            
+            logger.info("✨ 已触发权限请求，请在系统对话框中授权")
+            
+        except Exception as e:
+            logger.error(f"触发权限请求失败: {e}")
         
     def create_status_window(self):
         """创建状态显示窗口"""
@@ -918,7 +1166,7 @@ class VibeMuseDesktop:
             else:
                 hover_color = bg_color
         
-        # 默认按钮配置
+        # 默认按钮配置（修复macOS点击问题）
         default_config = {
             'text': text,
             'command': command,
@@ -926,8 +1174,10 @@ class VibeMuseDesktop:
             'fg': 'black',
             'font': ('Arial', 10),
             'relief': 'flat',
-            'bd': 0,
-            'highlightthickness': 0,
+            'bd': 1,  # 添加1像素边框修复macOS点击问题
+            'highlightthickness': 1,  # 添加高亮边框
+            'highlightbackground': bg_color,  # 边框颜色与背景相同
+            'highlightcolor': bg_color,  # 高亮颜色与背景相同
             'cursor': 'hand2',
             'padx': 15,
             'pady': 8
@@ -1105,86 +1355,19 @@ class VibeMuseDesktop:
             )
             radio.pack(anchor='w', padx=15, pady=5, fill='x')
         
-        # 模型管理按钮
-        model_btn_frame = tk.Frame(model_frame, bg='#f8f9fa')
-        model_btn_frame.pack(fill='x', padx=10, pady=(5, 10))
+        # 模型说明
+        model_info_frame = tk.Frame(model_frame, bg='#f8f9fa')
+        model_info_frame.pack(fill='x', padx=15, pady=(5, 10))
         
-        refresh_models_btn = tk.Button(
-            model_btn_frame,
-            text="🔄 刷新模型状态",
-            command=lambda: self.refresh_model_status(model_frame, config_vars),
+        info_text = tk.Label(
+            model_info_frame,
+            text="💡 提示：首次使用时会自动从Gitee镜像下载模型，请耐心等待",
             font=('Arial', 9),
-            bg='#3498db',
-            fg='black',
-            relief='flat',
-            bd=1,
-            highlightthickness=1,
-            highlightbackground='#3498db',
-            highlightcolor='#3498db',
-            padx=10,
-            pady=3,
-            cursor='hand2'
+            bg='#f8f9fa',
+            fg='#7f8c8d',
+            wraplength=400
         )
-        refresh_models_btn.pack(side='left', padx=(0, 5))
-        self.add_hover_effect(refresh_models_btn, '#2980b9', '#3498db')
-        
-        clean_models_btn = tk.Button(
-            model_btn_frame,
-            text="🗑️ 清理未使用模型",
-            command=self.clean_unused_models,
-            font=('Arial', 9),
-            bg='#e67e22',
-            fg='black',
-            relief='flat',
-            bd=1,
-            highlightthickness=1,
-            highlightbackground='#e67e22',
-            highlightcolor='#e67e22',
-            padx=10,
-            pady=3,
-            cursor='hand2'
-        )
-        clean_models_btn.pack(side='left', padx=(0, 5))
-        self.add_hover_effect(clean_models_btn, '#d68910', '#e67e22')
-        
-        # 清理损坏模型按钮
-        fix_models_btn = tk.Button(
-            model_btn_frame,
-            text="🔧 清理损坏模型",
-            command=self.fix_corrupted_models,
-            font=('Arial', 9),
-            bg='#f39c12',
-            fg='black',
-            relief='flat',
-            bd=1,
-            highlightthickness=1,
-            highlightbackground='#f39c12',
-            highlightcolor='#f39c12',
-            padx=10,
-            pady=3,
-            cursor='hand2'
-        )
-        fix_models_btn.pack(side='left', padx=(0, 5))
-        self.add_hover_effect(fix_models_btn, '#e67e22', '#f39c12')
-        
-        download_model_btn = tk.Button(
-            model_btn_frame,
-            text="⬇️ 下载选中模型",
-            command=lambda: self.download_selected_model(config_vars['whisper_model'].get()),
-            font=('Arial', 9),
-            bg='#27ae60',
-            fg='black',
-            relief='flat',
-            bd=1,
-            highlightthickness=1,
-            highlightbackground='#27ae60',
-            highlightcolor='#27ae60',
-            padx=10,
-            pady=3,
-            cursor='hand2'
-        )
-        download_model_btn.pack(side='left')
-        self.add_hover_effect(download_model_btn, '#219a52', '#27ae60')
+        info_text.pack(anchor='w')
         
         # 语言设置
         lang_frame = tk.LabelFrame(main_frame, text="识别语言", bg='#f8f9fa', fg='#2c3e50')
@@ -1452,7 +1635,8 @@ class VibeMuseDesktop:
                 radio_container, text=label, variable=config_vars['hotkey'],
                 value=value, bg='#f8f9fa', font=('Arial', 11),
                 padx=10, pady=8, cursor='hand2',
-                relief='flat', bd=0, highlightthickness=0,
+                relief='flat', bd=1, highlightthickness=1,  # 修复macOS点击问题
+                highlightbackground='#f8f9fa', highlightcolor='#f8f9fa',  # 不可见边框
                 selectcolor='#3498db', activebackground='#e8f4fd',
                 anchor='w'
             )
@@ -1688,6 +1872,32 @@ class VibeMuseDesktop:
         test_btn.pack(side='left', padx=(0, 10), fill='both', expand=True)
         self.add_hover_effect(test_btn, '#8e44ad', '#9b59b6')
         
+        # macOS权限检测按钮
+        if sys.platform == 'darwin':
+            def test_permissions():
+                self._test_macos_permissions_gui()
+            
+            perm_btn = tk.Button(
+                button_row2,
+                text="🔐 测试权限",
+                command=test_permissions,
+                font=('Arial', 11),
+                bg='#e67e22',
+                fg='black',
+                relief='flat',
+                bd=1,
+                highlightthickness=1,
+                highlightbackground='#e67e22',
+                highlightcolor='#e67e22',
+                padx=25,
+                pady=12,
+                cursor='hand2',
+                activebackground='#d35400',
+                activeforeground='white'
+            )
+            perm_btn.pack(side='left', padx=(0, 10), fill='both', expand=True)
+            self.add_hover_effect(perm_btn, '#d35400', '#e67e22')
+        
         # 取消按钮
         cancel_btn = tk.Button(
             button_row2,
@@ -1817,32 +2027,49 @@ class VibeMuseDesktop:
             messagebox.showerror("保存失败", f"保存配置时出错：{e}")
     
     def check_whisper_models(self):
-        """检查已下载的Whisper模型"""
+        """检查已下载的Whisper模型（Transformers格式）"""
         try:
-            import whisper
+            import transformers
             import os
+            from pathlib import Path
             
-            # Whisper模型缓存目录
-            cache_dir = os.path.expanduser("~/.cache/whisper")
-            if not os.path.exists(cache_dir):
-                return {'small': False, 'base': False}
+            # HuggingFace模型缓存目录
+            hf_cache_dir = os.path.expanduser("~/.cache/gitee-ai")
             
             model_status = {}
-            model_files = {
-                'small': 'small.pt', 
-                'base': 'base.pt'
+            
+            # 模型名称映射（使用openai路径）
+            model_names = {
+                'small': 'models--openai--whisper-small',
+                'base': 'models--openai--whisper-base'
             }
             
-            for model_name, filename in model_files.items():
-                model_path = os.path.join(cache_dir, filename)
-                # 只检查文件是否存在
-                model_status[model_name] = os.path.exists(model_path)
+            for model_name, hf_model_name in model_names.items():
+                # 检查HuggingFace缓存中是否存在模型
+                model_dir = Path(hf_cache_dir) / hf_model_name
+                
+                # 如果模型目录存在且不为空，认为模型已下载
+                if model_dir.exists() and any(model_dir.iterdir()):
+                    model_status[model_name] = True
+                else:
+                    model_status[model_name] = False
             
             return model_status
             
         except ImportError:
-            # whisper未安装
-            return {'small': False, 'base': False}
+            # transformers未安装，检查是否有旧版whisper模型
+            try:
+                import os
+                cache_dir = os.path.expanduser("~/.cache/whisper")
+                model_status = {}
+                
+                for model_name in ['small', 'base']:
+                    pt_path = os.path.join(cache_dir, f"{model_name}.pt")
+                    model_status[model_name] = os.path.exists(pt_path) and os.path.getsize(pt_path) > 50 * 1024 * 1024
+                
+                return model_status
+            except:
+                return {'small': False, 'base': False}
         except Exception as e:
             logger.error(f"检查模型状态失败: {e}")
             return {'small': False, 'base': False}
