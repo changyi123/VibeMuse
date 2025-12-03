@@ -1,0 +1,70 @@
+#!/bin/bash
+
+# VibeScribe 快速启动脚本
+# 自动安装依赖并启动程序
+
+set -e
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+echo "🚀 启动 VibeScribe..."
+
+# 检查Python环境
+if ! command -v python3 &> /dev/null; then
+    echo "❌ 未找到 python3，请先安装 Python 3.8+"
+    echo "📥 下载地址: https://www.python.org/downloads/"
+    exit 1
+fi
+
+# 检查核心依赖
+echo "🔍 检查依赖..."
+MISSING_DEPS=()
+
+if ! python3 -c "import pynput" 2>/dev/null; then
+    MISSING_DEPS+=("pynput")
+fi
+
+if ! python3 -c "import pyperclip" 2>/dev/null; then
+    MISSING_DEPS+=("pyperclip")
+fi
+
+if ! python3 -c "import sounddevice" 2>/dev/null; then
+    MISSING_DEPS+=("sounddevice")
+fi
+
+if ! python3 -c "import numpy" 2>/dev/null; then
+    MISSING_DEPS+=("numpy")
+fi
+
+if ! python3 -c "import whisper" 2>/dev/null; then
+    MISSING_DEPS+=("openai-whisper")
+fi
+
+# 安装缺失依赖
+if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
+    echo "📦 安装缺失依赖: ${MISSING_DEPS[*]}"
+    echo "⏳ 这可能需要几分钟，请耐心等待..."
+    
+    # macOS特殊处理
+    if [[ "$OSTYPE" == "darwin"* ]]; then
+        echo "🍎 检测到macOS，安装系统依赖..."
+        pip3 install pyobjc-framework-Quartz pyobjc-framework-ApplicationServices --quiet || true
+    fi
+    
+    # 安装核心依赖
+    pip3 install "${MISSING_DEPS[@]}" --quiet
+    echo "✅ 依赖安装完成"
+fi
+
+# macOS权限提醒
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    echo ""
+    echo "🔐 请确保已授予以下权限："
+    echo "   • 麦克风权限：系统偏好设置 > 安全性与隐私 > 隐私 > 麦克风"
+    echo "   • 辅助功能权限：系统偏好设置 > 安全性与隐私 > 隐私 > 辅助功能"
+    echo ""
+fi
+
+# 启动程序
+echo "🎙️ 启动 VibeScribe 桌面版..."
+python3 vibescribe_desktop.py

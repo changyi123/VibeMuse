@@ -1,0 +1,104 @@
+name: ❓ Question
+description: Ask a question about VibeScribe
+title: "[Question]: "
+labels: ["question", "needs-answer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have a question about VibeScribe? We're here to help!
+
+  - type: checkboxes
+    id: pre-flight
+    attributes:
+      label: Pre-flight Checklist
+      description: Please confirm you have completed the following
+      options:
+        - label: I have searched existing issues and discussions
+          required: true
+        - label: I have read the documentation and README
+          required: true
+        - label: This is not a bug report (use the bug template for that)
+          required: true
+
+  - type: dropdown
+    id: question-type
+    attributes:
+      label: Question Type
+      description: What type of question is this?
+      options:
+        - Usage - How to use a feature
+        - Configuration - Setup and configuration help
+        - Troubleshooting - General troubleshooting
+        - Development - Contributing or development questions
+        - Performance - Performance related questions
+        - Compatibility - Platform or software compatibility
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What would you like to know?
+      placeholder: Ask your question here
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Provide any relevant context or background information
+      placeholder: |
+        - What are you trying to accomplish?
+        - What have you tried so far?
+        - Any relevant setup or environment details
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      description: What operating system are you using?
+      options:
+        - macOS
+        - Windows
+        - Linux (Ubuntu)
+        - Linux (Other)
+        - Other
+        - Not applicable
+
+  - type: dropdown
+    id: experience-level
+    attributes:
+      label: Experience Level
+      description: How familiar are you with VibeScribe?
+      options:
+        - New user (just getting started)
+        - Basic user (familiar with core features)
+        - Advanced user (experienced with most features)
+        - Power user (very experienced)
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What Have You Tried?
+      description: What solutions or approaches have you already attempted?
+      placeholder: Describe what you've already tried
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What do you expect to happen or what are you trying to achieve?
+      placeholder: Describe what you're trying to accomplish
+
+  - type: textarea
+    id: additional-info
+    attributes:
+      label: Additional Information
+      description: Any other details that might be helpful
+      placeholder: Any additional context, screenshots, or information

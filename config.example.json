@@ -1,0 +1,18 @@
+{
+  "enhance_mode": true,
+  "ai_provider": "qwen",
+  "api_key": "your-api-key-here",
+  "api_base": "",
+  "model": "qwen-turbo",
+  "hotkey": "ctrl+m",
+  "speech_engine": "whisper",
+  "whisper_model": "small",
+  "vosk_model_path": "./models/vosk-model-small-cn-0.22",
+  "language": "auto",
+  "output_mode": "direct",
+  "sample_rate": 16000,
+  "channels": 1,
+  "chunk_size": 1024,
+  "temperature": 0.3,
+  "top_p": 0.8
+}

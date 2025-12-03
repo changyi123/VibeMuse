@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📚 Documentation
+    url: https://github.com/username/VibeScribe/wiki
+    about: Read the documentation and user guide
+  - name: 💬 Discussions
+    url: https://github.com/username/VibeScribe/discussions
+    about: Ask questions and discuss features with the community
+  - name: 🔧 Troubleshooting Guide
+    url: https://github.com/username/VibeScribe/blob/main/docs/troubleshooting.md
+    about: Common issues and solutions

@@ -1,0 +1,30 @@
+# VibeScribe 依赖包
+
+# 核心依赖
+pynput==1.7.6
+pyperclip==1.8.2
+sounddevice==0.4.6
+numpy==1.24.3
+scipy>=1.9.0
+requests>=2.31.0
+pillow>=10.0.0
+
+# 语音识别引擎
+openai-whisper>=20231117  # Whisper (推荐)
+vosk==0.3.45              # Vosk (备选)
+
+# 桌面应用依赖
+pystray>=0.19.4
+
+# macOS 特定依赖
+pyobjc-framework-Quartz==10.1; sys_platform == "darwin"
+pyobjc-framework-ApplicationServices==10.1; sys_platform == "darwin"
+
+# 构建工具 (开发用)
+py2app>=0.28.0; sys_platform == "darwin"
+PyInstaller>=5.0; sys_platform != "darwin"
+
+# AI服务（可选）
+openai>=1.0.0      # Gitee AI
+dashscope>=1.14.0  # 通义千问
+anthropic==0.39.0  # Claude
