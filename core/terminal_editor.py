@@ -280,7 +280,7 @@ class TerminalTextEditor:
         """创建临时文件"""
         import time
         timestamp = int(time.time())
-        temp_file = f"/tmp/vibescribe_edit_{timestamp}.txt"
+        temp_file = f"/tmp/vibemuse_edit_{timestamp}.txt"
         
         with open(temp_file, 'w', encoding='utf-8') as f:
             f.write(content)

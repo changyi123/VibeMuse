@@ -46,6 +46,30 @@ if %errorlevel% neq 0 (
 
 :: 启动程序
 echo.
+
+echo 🔍 检查语音模型...
+%PYTHON_CMD% check_whisper_models.py >nul 2>&1
+if %errorlevel% neq 0 (
+    echo 📦 首次使用，需要下载语音模型...
+    echo.
+    echo 请选择下载方式：
+    echo 1. 使用默认链接下载 (可能失败)
+    echo 2. 使用自定义链接下载 (推荐)
+    echo.
+    set /p choice="请选择 [1/2]: "
+    
+    if "!choice!"=="1" (
+        echo ⏳ 使用默认链接下载，请稍候...
+        %PYTHON_CMD% model_downloader_gitee_direct.py
+    ) else if "!choice!"=="2" (
+        echo 🔗 启动交互式自定义下载...
+        %PYTHON_CMD% model_downloader_gitee_direct.py interactive
+    ) else (
+        echo ❌ 无效选择，使用默认方式下载...
+        %PYTHON_CMD% model_downloader_gitee_direct.py
+    )
+)
+
 echo 🎙️ 启动 VibeMuse 桌面版...
 echo.
 echo ========================================

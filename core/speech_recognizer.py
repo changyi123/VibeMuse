@@ -7,6 +7,48 @@ from utils.logger import setup_logger
 logger = setup_logger(__name__)
 
 class SpeechRecognizer:
+    
+    def _check_and_download_model(self, model_name):
+        """检查并下载Whisper模型"""
+        from pathlib import Path
+        import subprocess
+        import sys
+        
+        # Whisper缓存目录
+        cache_dir = Path.home() / ".cache" / "whisper"
+        model_path = cache_dir / f"{model_name}.pt"
+        
+        if model_path.exists():
+            logger.info(f"✅ 模型已存在: {model_path}")
+            return True
+        
+        logger.warning(f"⚠️  模型 {model_name} 未找到，尝试下载...")
+        
+        try:
+            # 尝试使用我们的下载器
+            downloader_script = Path(__file__).parent.parent / "model_downloader.py"
+            if downloader_script.exists():
+                logger.info("🔽 使用增强下载器...")
+                result = subprocess.run([
+                    sys.executable, str(downloader_script), "download", model_name
+                ], capture_output=True, text=True, timeout=300)
+                
+                if result.returncode == 0:
+                    logger.info("✅ 模型下载成功")
+                    return True
+                else:
+                    logger.warning(f"⚠️  增强下载器失败: {result.stderr}")
+            
+            # 回退到官方下载
+            logger.info("🔄 尝试官方下载...")
+            import whisper
+            whisper.load_model(model_name)  # 这会触发下载
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ 模型下载失败: {e}")
+            return False
+
     def __init__(self, config):
         """
         初始化语音识别器
@@ -104,13 +146,8 @@ class SpeechRecognizer:
     def _get_model_size_desc(self, model_size):
         """获取模型规模描述"""
         size_map = {
-            'tiny': '极小型 (最快，准确率较低)',
             'base': '基础型 (平衡速度和准确率)',
-            'small': '小型 (推荐，速度快准确率高)',
-            'medium': '中型 (准确率更高)',
-            'large': '大型 (最高准确率，速度较慢)',
-            'large-v2': '大型v2 (最新大模型)',
-            'large-v3': '大型v3 (最新优化版)'
+            'small': '小型 (推荐，速度快准确率高)'
         }
         return size_map.get(model_size, f"{model_size} (自定义)")
     

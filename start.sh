@@ -66,5 +66,33 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 # 启动程序
+
+# 检查并预下载Whisper模型
+echo "🔍 检查语音模型..."
+python3 check_whisper_models.py > /dev/null 2>&1 || {
+    echo "📦 首次使用，需要下载语音模型..."
+    echo ""
+    echo "请选择下载方式："
+    echo "1. 使用默认链接下载 (可能失败)"
+    echo "2. 使用自定义链接下载 (推荐)"
+    echo ""
+    read -p "请选择 [1/2]: " choice
+    
+    case $choice in
+        1)
+            echo "⏳ 使用默认链接下载，请稍候..."
+            python3 model_downloader_gitee_direct.py
+            ;;
+        2)
+            echo "🔗 启动交互式自定义下载..."
+            python3 model_downloader_gitee_direct.py interactive
+            ;;
+        *)
+            echo "❌ 无效选择，使用默认方式下载..."
+            python3 model_downloader_gitee_direct.py
+            ;;
+    esac
+}
+
 echo "🎙️ 启动 VibeMuse 桌面版..."
 python3 vibemuse_desktop.py

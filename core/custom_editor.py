@@ -543,7 +543,7 @@ def _run_editor_in_subprocess(initial_text, title):
     
     try:
         # 创建临时文件存储数据
-        temp_fd, temp_file = tempfile.mkstemp(suffix='.json', prefix='vibescribe_')
+        temp_fd, temp_file = tempfile.mkstemp(suffix='.json', prefix='vibemuse_')
         
         with os.fdopen(temp_fd, 'w', encoding='utf-8') as f:
             json.dump({

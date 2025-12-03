@@ -16,7 +16,7 @@ def show_macos_text_editor(initial_text):
         # 创建临时文件，使用更好的文件名
         import time
         timestamp = int(time.time())
-        temp_file = f"/tmp/vibescribe_edit_{timestamp}.txt"
+        temp_file = f"/tmp/vibemuse_edit_{timestamp}.txt"
         
         # 写入初始文本
         with open(temp_file, 'w', encoding='utf-8') as f:

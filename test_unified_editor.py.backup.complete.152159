@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+
+"""
+测试统一编辑器的文本显示功能
+"""
+
+import json
+import time
+import subprocess
+import sys
+import os
+
+def test_unified_editor():
+    """测试统一编辑器"""
+    print("🧪 开始测试统一编辑器...")
+    
+    # 启动编辑器进程
+    script_path = os.path.join(os.path.dirname(__file__), 'core', 'unified_subprocess_editor.py')
+    
+    print("📂 启动统一编辑器进程...")
+    editor_process = subprocess.Popen(
+        [sys.executable, script_path],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True
+    )
+    
+    # 等待编辑器启动
+    time.sleep(2)
+    
+    # 模拟录音完成，写入状态文件
+    print("📝 模拟录音完成，写入测试文本...")
+    status_data = {
+        'status': 'complete',
+        'text': '这是一个测试文本，用于检查编辑器是否能正确显示内容。'
+    }
+    
+    with open('/tmp/vibescribe_status.txt', 'w', encoding='utf-8') as f:
+        json.dump(status_data, f, ensure_ascii=False, indent=2)
+    
+    print("✅ 状态文件已创建")
+    print("📋 等待编辑器响应...")
+    
+    # 等待用户操作
+    try:
+        stdout, stderr = editor_process.communicate(timeout=30)
+        print("📤 编辑器输出:")
+        print(stdout)
+        if stderr:
+            print("❌ 错误输出:")
+            print(stderr)
+    except subprocess.TimeoutExpired:
+        print("⏱️ 编辑器测试超时")
+        editor_process.kill()
+    except KeyboardInterrupt:
+        print("🛑 用户中断测试")
+        editor_process.kill()
+
+if __name__ == "__main__":
+    test_unified_editor()

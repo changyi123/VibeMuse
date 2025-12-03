@@ -17,7 +17,7 @@ import hashlib
 
 class VibeScribeUpdater:
     def __init__(self):
-        self.config_dir = Path.home() / ".vibescribe"
+        self.config_dir = Path.home() / ".vibemuse"
         self.config_file = self.config_dir / "updater.json"
         self.current_version = "1.0.0"
         
@@ -54,7 +54,7 @@ class VibeScribeUpdater:
         """获取当前安装的版本"""
         try:
             # 检查已安装的App版本
-            from vibescribe_installer import VibeScribeInstaller
+            from vibemuse_installer import VibeScribeInstaller
             installer = VibeScribeInstaller()
             location, version = installer.check_installation()
             if version:
@@ -79,7 +79,7 @@ class VibeScribeUpdater:
                 'has_update': True,
                 'current_version': current,
                 'latest_version': latest_version,
-                'download_url': f"https://github.com/user/vibescribe/releases/download/v{latest_version}/VibeScribe.app.zip",
+                'download_url': f"https://github.com/user/vibemuse/releases/download/v{latest_version}/VibeScribe.app.zip",
                 'changelog': "修复热键功能，优化语音识别"
             }
         else:
@@ -89,7 +89,7 @@ class VibeScribeUpdater:
     def get_latest_version(self):
         """获取最新版本号（模拟）"""
         # 实际实现中，这里应该从GitHub API或其他源获取
-        # 示例：https://api.github.com/repos/user/vibescribe/releases/latest
+        # 示例：https://api.github.com/repos/user/vibemuse/releases/latest
         
         try:
             # 模拟网络请求
@@ -158,7 +158,7 @@ class VibeScribeUpdater:
                 new_app = app_files[0]
                 
                 # 使用安装器安装
-                from vibescribe_installer import VibeScribeInstaller
+                from vibemuse_installer import VibeScribeInstaller
                 installer = VibeScribeInstaller()
                 installer.source_app = new_app
                 installer.install_app()

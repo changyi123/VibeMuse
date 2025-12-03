@@ -59,7 +59,7 @@ def use_vscode(initial_text):
     try:
         import time
         timestamp = int(time.time())
-        temp_file = f"/tmp/vibescribe_edit_{timestamp}.txt"
+        temp_file = f"/tmp/vibemuse_edit_{timestamp}.txt"
         
         # 写入文件
         with open(temp_file, 'w', encoding='utf-8') as f:
@@ -99,7 +99,7 @@ def use_nano(initial_text):
     try:
         import time
         timestamp = int(time.time())
-        temp_file = f"/tmp/vibescribe_edit_{timestamp}.txt"
+        temp_file = f"/tmp/vibemuse_edit_{timestamp}.txt"
         
         with open(temp_file, 'w', encoding='utf-8') as f:
             f.write(initial_text)
@@ -131,7 +131,7 @@ def use_vim(initial_text):
     try:
         import time
         timestamp = int(time.time())
-        temp_file = f"/tmp/vibescribe_edit_{timestamp}.txt"
+        temp_file = f"/tmp/vibemuse_edit_{timestamp}.txt"
         
         with open(temp_file, 'w', encoding='utf-8') as f:
             f.write(initial_text)

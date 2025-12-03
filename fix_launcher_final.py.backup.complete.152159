@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+
+"""
+最终修复启动器 - 解决Python路径问题
+创建一个通过Terminal启动的可靠方案
+"""
+
+import os
+import shutil
+from pathlib import Path
+
+def create_terminal_launcher():
+    """创建通过Terminal启动的方案"""
+    
+    app_path = Path("/Users/joe/Applications/VibeScribe.app")
+    launcher_script = app_path / "Contents" / "MacOS" / "VibeScribe"
+    
+    # 创建通过Terminal启动的脚本
+    # 这样可以避免所有Python路径问题
+    terminal_launcher = '''#!/bin/bash
+
+# VibeScribe Terminal启动器 - 最终版本
+# 通过Terminal.app启动，完全避免Python路径问题
+
+LOG_DIR="$HOME/Library/Logs/VibeScribe"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/terminal_launcher.log"
+
+echo "$(date): Terminal启动器被调用" >> "$LOG_FILE"
+
+# 检查是否已经运行
+if pgrep -f "vibescribe_desktop.py" > /dev/null; then
+    osascript -e 'display notification "VibeScribe 已在运行" with title "VibeScribe"' &
+    echo "$(date): 程序已在运行" >> "$LOG_FILE"
+    exit 0
+fi
+
+# 显示启动通知
+osascript -e 'display notification "正在启动VibeScribe..." with title "VibeScribe"' &
+
+# 创建临时启动脚本
+TEMP_SCRIPT="/tmp/vibescribe_terminal_start.sh"
+
+cat > "$TEMP_SCRIPT" << 'EOF'
+#!/bin/bash
+
+# 设置Terminal窗口标题和外观
+printf "\\033]0;VibeScribe 语音助手\\007"
+
+# 清屏并显示启动信息
+clear
+echo "🎙️ VibeScribe 语音助手"
+echo "===================="
+echo ""
+echo "✅ 正在启动..."
+echo ""
+
+# 切换到项目目录
+cd "/Users/joe/Documents/ai/VibeScribe" || {
+    echo "❌ 无法找到项目目录"
+    read -p "按回车键退出..."
+    exit 1
+}
+
+# 设置环境
+export PYTHONPATH="/Users/joe/Documents/ai/VibeScribe:$PYTHONPATH"
+
+# 检查主脚本
+if [ ! -f "vibescribe_desktop.py" ]; then
+    echo "❌ 无法找到主程序文件"
+    read -p "按回车键退出..."
+    exit 1
+fi
+
+echo "✅ 启动成功！"
+echo ""
+echo "💡 使用说明："
+echo "   按住 Ctrl+M 开始录音"
+echo "   说话后松开按键停止录音"
+echo "   在弹出的编辑器中编辑文本"
+echo ""
+echo "📝 程序输出："
+echo "=============="
+
+# 启动主程序
+python3 vibescribe_desktop.py
+EOF
+
+chmod +x "$TEMP_SCRIPT"
+
+# 记录日志
+echo "$(date): 通过Terminal启动脚本: $TEMP_SCRIPT" >> "$LOG_FILE"
+
+# 通过Terminal执行
+osascript << 'APPLESCRIPT'
+tell application "Terminal"
+    activate
+    do script "/tmp/vibescribe_terminal_start.sh"
+end tell
+APPLESCRIPT
+
+echo "$(date): Terminal启动完成" >> "$LOG_FILE"
+'''
+    
+    # 写入启动器
+    with open(launcher_script, 'w') as f:
+        f.write(terminal_launcher)
+    
+    # 设置权限
+    os.chmod(launcher_script, 0o755)
+    
+    print("✅ Terminal启动器已创建")
+
+def create_background_launcher():
+    """创建后台启动器（不显示Terminal）"""
+    
+    app_path = Path("/Users/joe/Applications/VibeScribe.app")
+    launcher_script = app_path / "Contents" / "MacOS" / "VibeScribe"
+    
+    # 创建后台启动脚本
+    background_launcher = '''#!/bin/bash
+
+# VibeScribe 后台启动器
+# 使用简单的方法避免Python路径问题
+
+LOG_DIR="$HOME/Library/Logs/VibeScribe"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/background_launcher.log"
+
+echo "$(date): 后台启动器被调用" >> "$LOG_FILE"
+
+# 检查是否已运行
+if pgrep -f "vibescribe_desktop.py" > /dev/null; then
+    osascript -e 'display notification "VibeScribe 已在运行" with title "VibeScribe"' 2>/dev/null &
+    echo "$(date): 程序已在运行" >> "$LOG_FILE"
+    exit 0
+fi
+
+# 显示启动通知
+osascript -e 'display notification "VibeScribe 启动中..." with title "VibeScribe"' 2>/dev/null &
+
+# 设置工作目录
+cd "/Users/joe/Documents/ai/VibeScribe" || {
+    osascript -e 'display notification "项目目录不存在" with title "VibeScribe 错误"' 2>/dev/null &
+    echo "$(date): 项目目录不存在" >> "$LOG_FILE"
+    exit 1
+}
+
+# 检查主脚本
+if [ ! -f "vibescribe_desktop.py" ]; then
+    osascript -e 'display notification "主脚本不存在" with title "VibeScribe 错误"' 2>/dev/null &
+    echo "$(date): 主脚本不存在" >> "$LOG_FILE"
+    exit 1
+fi
+
+echo "$(date): 启动主程序..." >> "$LOG_FILE"
+
+# 使用简单的方法启动，重定向所有输出到日志
+{
+    export PYTHONPATH="/Users/joe/Documents/ai/VibeScribe:$PYTHONPATH"
+    /usr/bin/python3 vibescribe_desktop.py
+} >> "$LOG_FILE" 2>&1 &
+
+PYTHON_PID=$!
+
+# 短暂等待
+sleep 1
+
+# 检查是否启动成功
+if kill -0 $PYTHON_PID 2>/dev/null; then
+    osascript -e 'display notification "VibeScribe 启动成功！按 Ctrl+M 开始录音" with title "VibeScribe"' 2>/dev/null &
+    echo "$(date): 启动成功, PID: $PYTHON_PID" >> "$LOG_FILE"
+else
+    osascript -e 'display notification "启动失败，请查看日志" with title "VibeScribe 错误"' 2>/dev/null &
+    echo "$(date): 启动失败" >> "$LOG_FILE"
+fi
+'''
+    
+    with open(launcher_script, 'w') as f:
+        f.write(background_launcher)
+    
+    os.chmod(launcher_script, 0o755)
+    
+    print("✅ 后台启动器已创建")
+
+def main():
+    """主函数"""
+    print("🔧 修复VibeScribe启动器")
+    print("=" * 30)
+    
+    print("选择启动方式:")
+    print("1. Terminal启动 (推荐，可看到输出)")
+    print("2. 后台启动 (静默，通过通知反馈)")
+    
+    choice = input("\n请选择 (1/2) [默认:1]: ").strip() or "1"
+    
+    if choice == "1":
+        create_terminal_launcher()
+        print("\n💡 现在点击App会:")
+        print("1. 打开Terminal窗口")
+        print("2. 显示启动信息和使用说明") 
+        print("3. 运行VibeScribe程序")
+        print("4. 可以看到所有程序输出")
+    else:
+        create_background_launcher()
+        print("\n💡 现在点击App会:")
+        print("1. 后台启动程序")
+        print("2. 通过通知显示状态")
+        print("3. 启动成功后可使用 Ctrl+M")
+    
+    print(f"\n🧪 测试启动...")
+    result = os.system("open /Users/joe/Applications/VibeScribe.app")
+    
+    if result == 0:
+        print("✅ 启动命令执行成功")
+    else:
+        print("❌ 启动命令失败")
+
+if __name__ == "__main__":
+    main()

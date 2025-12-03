@@ -210,7 +210,7 @@ class VibeMuse:
             print("\n❌ 没有可用的语音识别引擎")
             print("请安装至少一个：")
             print("- pip install openai-whisper  (推荐)")
-            print("- pip install vosk && ./vibescribe.sh --install")
+            print("- pip install vosk && ./vibemuse.sh --install")
             sys.exit(1)
         
         print(f"\n🎯 可用引擎: {len(available_engines)} 个")
@@ -504,7 +504,7 @@ class VibeMuse:
             if engine == 'whisper':
                 logger.info("请安装 Whisper: pip install openai-whisper")
             elif engine == 'vosk':
-                logger.info("请运行 ./vibescribe.sh --install 下载 Vosk 模型")
+                logger.info("请运行 ./vibemuse.sh --install 下载 Vosk 模型")
             sys.exit(1)
         
         # 文本增强器（支持禁用）
@@ -799,7 +799,7 @@ class VibeMuse:
                 
                 # 从临时文件读取文本
                 try:
-                    text_file = '/tmp/vibescribe_text.txt'
+                    text_file = '/tmp/vibemuse_text.txt'
                     if os.path.exists(text_file):
                         with open(text_file, 'r', encoding='utf-8') as f:
                             text = f.read()
@@ -991,7 +991,7 @@ class VibeMuse:
                 'status': status,
                 'text': text
             }
-            with open('/tmp/vibescribe_status.txt', 'w', encoding='utf-8') as f:
+            with open('/tmp/vibemuse_status.txt', 'w', encoding='utf-8') as f:
                 json.dump(status_data, f)
         except Exception as e:
             logger.error(f"更新编辑器状态失败: {e}")
@@ -1015,7 +1015,7 @@ class VibeMuse:
                         logger.info("✅ 文本已复制到剪贴板")
                         # 从临时文件读取并确保文本在剪贴板中
                         try:
-                            text_file = '/tmp/vibescribe_text.txt'
+                            text_file = '/tmp/vibemuse_text.txt'
                             if os.path.exists(text_file):
                                 with open(text_file, 'r', encoding='utf-8') as f:
                                     text = f.read()

@@ -497,7 +497,7 @@ class VibeMuseDesktop:
     """VibeMuse 桌面版主类"""
     
     def __init__(self):
-        self.vibescribe = None
+        self.vibemuse_service = None
         self.tray_icon = None
         self.status_window = None
         self.is_running = False
@@ -509,7 +509,7 @@ class VibeMuseDesktop:
         self.create_status_window()
         
         # 启动 VibeMuse 后台服务
-        self.start_vibescribe_service()
+        self.start_vibemuse_service()
         
         # 创建系统托盘
         if TRAY_AVAILABLE:
@@ -626,9 +626,13 @@ class VibeMuseDesktop:
             bg='#3498db',
             fg='black',
             relief='flat',
-            bd=0,
-            highlightthickness=0,
-            cursor='hand2'
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#3498db',
+            highlightcolor='#3498db',
+            cursor='hand2',
+            padx=15,
+            pady=8
         )
         restart_btn.pack(side='left', padx=(0, 5), fill='both', expand=True)
         self.add_hover_effect(restart_btn, '#2980b9', '#3498db')
@@ -642,9 +646,13 @@ class VibeMuseDesktop:
             bg='#95a5a6',
             fg='black',
             relief='flat',
-            bd=0,
-            highlightthickness=0,
-            cursor='hand2'
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#95a5a6',
+            highlightcolor='#95a5a6',
+            cursor='hand2',
+            padx=15,
+            pady=8
         )
         settings_btn.pack(side='left', padx=(0, 5), fill='both', expand=True)
         self.add_hover_effect(settings_btn, '#7f8c8d', '#95a5a6')
@@ -658,9 +666,13 @@ class VibeMuseDesktop:
             bg='#34495e',
             fg='black',
             relief='flat',
-            bd=0,
-            highlightthickness=0,
-            cursor='hand2'
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#34495e',
+            highlightcolor='#34495e',
+            cursor='hand2',
+            padx=15,
+            pady=8
         )
         log_btn.pack(side='left', fill='both', expand=True)
         self.add_hover_effect(log_btn, '#2c3e50', '#34495e')
@@ -679,9 +691,13 @@ class VibeMuseDesktop:
                 bg='#9b59b6',
                 fg='white',
                 relief='flat',
-                bd=0,
-                highlightthickness=0,
-                cursor='hand2'
+                bd=1,
+                highlightthickness=1,
+                highlightbackground='#9b59b6',
+                highlightcolor='#9b59b6',
+                cursor='hand2',
+                padx=15,
+                pady=8
             )
             minimize_btn.pack(side='left', padx=(0, 5), fill='both', expand=True)
             self.add_hover_effect(minimize_btn, '#8e44ad', '#9b59b6')
@@ -695,9 +711,13 @@ class VibeMuseDesktop:
             bg='#e74c3c',
             fg='black',
             relief='flat',
-            bd=0,
-            highlightthickness=0,
-            cursor='hand2'
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#e74c3c',
+            highlightcolor='#e74c3c',
+            cursor='hand2',
+            padx=15,
+            pady=8
         )
         quit_btn.pack(side='left', fill='both', expand=True)
         self.add_hover_effect(quit_btn, '#c0392b', '#e74c3c')
@@ -711,16 +731,16 @@ class VibeMuseDesktop:
         else:
             self.status_window.protocol("WM_DELETE_WINDOW", self.quit_application)
     
-    def start_vibescribe_service(self):
+    def start_vibemuse_service(self):
         """启动 VibeMuse 后台服务"""
         try:
             # 使用简化的服务类
-            self.vibescribe = VibeMuseService()
+            self.vibemuse_service = VibeMuseService()
             
             # 延迟启动服务
             def start_service():
                 try:
-                    if self.vibescribe.start_service():
+                    if self.vibemuse_service.start_service():
                         self.is_running = True
                         if self.status_label:
                             self.status_label.config(text="✅ 服务运行中", fg='#27ae60')
@@ -764,8 +784,8 @@ class VibeMuseDesktop:
         
         # 检查服务状态
         service_status = "✅ 运行中"
-        if hasattr(self, 'vibescribe') and self.vibescribe:
-            if not self.vibescribe.speech_recognizer:
+        if hasattr(self, 'vibemuse') and self.vibemuse_service:
+            if not self.vibemuse_service.speech_recognizer:
                 service_status = "⚠️ 需要配置模型"
         
         # 获取日志文件路径
@@ -857,8 +877,8 @@ class VibeMuseDesktop:
     
     def restart_service(self, icon=None, item=None):
         """重启 VibeMuse 服务"""
-        if self.vibescribe:
-            self.vibescribe.should_exit = True
+        if self.vibemuse_service:
+            self.vibemuse_service.should_exit = True
         
         self.is_running = False
         if self.status_label:
@@ -867,7 +887,7 @@ class VibeMuseDesktop:
         # 延迟重启
         def delayed_restart():
             time.sleep(1)
-            self.start_vibescribe_service()
+            self.start_vibemuse_service()
             self.update_config_display()
         
         restart_thread = threading.Thread(target=delayed_restart, daemon=True)
@@ -883,16 +903,46 @@ class VibeMuseDesktop:
         
         button.bind("<Enter>", on_enter)
         button.bind("<Leave>", on_leave)
+    
+    def create_enhanced_button(self, parent, text, command, bg_color, hover_color='auto', **kwargs):
+        """创建增强的按钮，自动包含所有最佳实践"""
+        # 自动计算hover颜色
+        if hover_color == 'auto':
+            # 简单的颜色变暗算法
+            if bg_color.startswith('#'):
+                rgb = int(bg_color[1:], 16)
+                r, g, b = (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255
+                # 减少亮度
+                r, g, b = max(0, r - 30), max(0, g - 30), max(0, b - 30)
+                hover_color = f'#{r:02x}{g:02x}{b:02x}'
+            else:
+                hover_color = bg_color
         
-        # 仅当指定时才覆盖按钮样式
-        if override_style:
-            button.config(
-                relief='flat',
-                bd=0,
-                highlightthickness=0,
-                padx=20,
-                pady=10
-            )
+        # 默认按钮配置
+        default_config = {
+            'text': text,
+            'command': command,
+            'bg': bg_color,
+            'fg': 'black',
+            'font': ('Arial', 10),
+            'relief': 'flat',
+            'bd': 0,
+            'highlightthickness': 0,
+            'cursor': 'hand2',
+            'padx': 15,
+            'pady': 8
+        }
+        
+        # 合并用户配置
+        default_config.update(kwargs)
+        
+        # 创建按钮
+        button = tk.Button(parent, **default_config)
+        
+        # 添加hover效果
+        self.add_hover_effect(button, hover_color, bg_color)
+        
+        return button
     
     def add_entry_hover_effect(self, entry):
         """为输入框添加hover效果"""
@@ -1024,7 +1074,7 @@ class VibeMuseDesktop:
         # 模型管理说明
         model_hint = tk.Label(
             model_frame,
-            text="💡 提示: 模型首次使用时会自动下载。tiny最快但准确度低，large最准确但速度慢。",
+            text="💡 提示: 模型首次使用时会自动下载。base适合一般使用，small准确度更高。",
             font=('Arial', 9),
             bg='#f8f9fa',
             fg='#7f8c8d',
@@ -1038,10 +1088,8 @@ class VibeMuseDesktop:
         
         config_vars['whisper_model'] = tk.StringVar(value=self.config.get('whisper_model', 'small'))
         model_options = [
-            ('tiny', '最快 (~39MB)', model_status.get('tiny', False)),
-            ('small', '推荐 (~244MB)', model_status.get('small', False)), 
-            ('medium', '准确 (~769MB)', model_status.get('medium', False)),
-            ('large', '最准确 (~1550MB)', model_status.get('large', False))
+            ('small', '推荐模型，日常使用 (~900MB)', model_status.get('small', False)),
+            ('base', '基础模型，轻量使用 (~277MB)', model_status.get('base', False))
         ]
         
         for value, label, downloaded in model_options:
@@ -1069,11 +1117,16 @@ class VibeMuseDesktop:
             bg='#3498db',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#3498db',
+            highlightcolor='#3498db',
             padx=10,
             pady=3,
             cursor='hand2'
         )
         refresh_models_btn.pack(side='left', padx=(0, 5))
+        self.add_hover_effect(refresh_models_btn, '#2980b9', '#3498db')
         
         clean_models_btn = tk.Button(
             model_btn_frame,
@@ -1083,11 +1136,16 @@ class VibeMuseDesktop:
             bg='#e67e22',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#e67e22',
+            highlightcolor='#e67e22',
             padx=10,
             pady=3,
             cursor='hand2'
         )
         clean_models_btn.pack(side='left', padx=(0, 5))
+        self.add_hover_effect(clean_models_btn, '#d68910', '#e67e22')
         
         # 清理损坏模型按钮
         fix_models_btn = tk.Button(
@@ -1098,11 +1156,16 @@ class VibeMuseDesktop:
             bg='#f39c12',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#f39c12',
+            highlightcolor='#f39c12',
             padx=10,
             pady=3,
             cursor='hand2'
         )
         fix_models_btn.pack(side='left', padx=(0, 5))
+        self.add_hover_effect(fix_models_btn, '#e67e22', '#f39c12')
         
         download_model_btn = tk.Button(
             model_btn_frame,
@@ -1112,11 +1175,16 @@ class VibeMuseDesktop:
             bg='#27ae60',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#27ae60',
+            highlightcolor='#27ae60',
             padx=10,
             pady=3,
             cursor='hand2'
         )
         download_model_btn.pack(side='left')
+        self.add_hover_effect(download_model_btn, '#219a52', '#27ae60')
         
         # 语言设置
         lang_frame = tk.LabelFrame(main_frame, text="识别语言", bg='#f8f9fa', fg='#2c3e50')
@@ -1225,9 +1293,14 @@ class VibeMuseDesktop:
         
         show_key_btn = tk.Button(
             api_key_frame, text='👁️', command=toggle_api_key_visibility,
-            font=('Arial', 8), width=3, cursor='hand2'
+            font=('Arial', 8), width=3, cursor='hand2',
+            bg='#95a5a6', fg='black', relief='flat',
+            bd=1, highlightthickness=1,
+            highlightbackground='#95a5a6', highlightcolor='#95a5a6',
+            padx=5, pady=2
         )
-        show_key_btn.pack(side='right')
+        show_key_btn.pack(side='right', padx=(5, 0))
+        self.add_hover_effect(show_key_btn, '#7f8c8d', '#95a5a6')
         
         # API Base URL (可选)
         api_base_frame = tk.Frame(ai_config_frame, bg='#f8f9fa')
@@ -1532,13 +1605,15 @@ class VibeMuseDesktop:
             bg='#27ae60',
             fg='black',
             relief='flat',
-            bd=0,
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#27ae60',
+            highlightcolor='#27ae60',
             padx=30,
             pady=15,
             cursor='hand2',
             activebackground='#219a52',
-            activeforeground='white',
-            highlightthickness=0
+            activeforeground='white'
         )
         save_restart_btn.pack(side='left', padx=(0, 10), fill='both', expand=True)
         self.add_hover_effect(save_restart_btn, '#219a52', '#27ae60')
@@ -1561,13 +1636,15 @@ class VibeMuseDesktop:
             bg='#3498db',
             fg='black',
             relief='flat',
-            bd=0,
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#3498db',
+            highlightcolor='#3498db',
             padx=30,
             pady=15,
             cursor='hand2',
             activebackground='#2980b9',
-            activeforeground='white',
-            highlightthickness=0
+            activeforeground='white'
         )
         save_only_btn.pack(side='left', padx=(0, 10), fill='both', expand=True)
         self.add_hover_effect(save_only_btn, '#2980b9', '#3498db')
@@ -1598,13 +1675,15 @@ class VibeMuseDesktop:
             bg='#9b59b6',
             fg='black',
             relief='flat',
-            bd=0,
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#9b59b6',
+            highlightcolor='#9b59b6',
             padx=25,
             pady=12,
             cursor='hand2',
             activebackground='#8e44ad',
-            activeforeground='white',
-            highlightthickness=0
+            activeforeground='white'
         )
         test_btn.pack(side='left', padx=(0, 10), fill='both', expand=True)
         self.add_hover_effect(test_btn, '#8e44ad', '#9b59b6')
@@ -1618,13 +1697,15 @@ class VibeMuseDesktop:
             bg='#e74c3c',
             fg='black',
             relief='flat',
-            bd=0,
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#e74c3c',
+            highlightcolor='#e74c3c',
             padx=25,
             pady=12,
             cursor='hand2',
             activebackground='#c0392b',
-            activeforeground='white',
-            highlightthickness=0
+            activeforeground='white'
         )
         cancel_btn.pack(side='right', fill='both', expand=True)
         self.add_hover_effect(cancel_btn, '#c0392b', '#e74c3c')
@@ -1642,7 +1723,7 @@ class VibeMuseDesktop:
         """检查模型配置并在需要时提示用户"""
         try:
             # 检查语音识别器是否正常
-            if hasattr(self, 'vibescribe') and self.vibescribe and not self.vibescribe.speech_recognizer:
+            if hasattr(self, 'vibemuse') and self.vibemuse_service and not self.vibemuse_service.speech_recognizer:
                 # 检查是否有可用的模型
                 model_status = self.check_whisper_models()
                 has_any_model = any(model_status.values())
@@ -1744,41 +1825,199 @@ class VibeMuseDesktop:
             # Whisper模型缓存目录
             cache_dir = os.path.expanduser("~/.cache/whisper")
             if not os.path.exists(cache_dir):
-                return {'tiny': False, 'small': False, 'medium': False, 'large': False}
+                return {'small': False, 'base': False}
             
             model_status = {}
             model_files = {
-                'tiny': 'tiny.pt',
                 'small': 'small.pt', 
-                'medium': 'medium.pt',
-                'large': 'large-v3.pt'  # 最新版本
+                'base': 'base.pt'
             }
             
             for model_name, filename in model_files.items():
                 model_path = os.path.join(cache_dir, filename)
-                # 不仅检查文件是否存在，还要检查文件大小是否合理
-                if os.path.exists(model_path):
-                    file_size = os.path.getsize(model_path)
-                    # 设置最小文件大小阈值（避免损坏的文件被识别为已下载）
-                    min_sizes = {
-                        'tiny': 30 * 1024 * 1024,    # 30MB
-                        'small': 200 * 1024 * 1024,  # 200MB
-                        'medium': 700 * 1024 * 1024, # 700MB  
-                        'large': 1400 * 1024 * 1024  # 1400MB
-                    }
-                    min_size = min_sizes.get(model_name, 10 * 1024 * 1024)  # 默认10MB
-                    model_status[model_name] = file_size >= min_size
-                else:
-                    model_status[model_name] = False
+                # 只检查文件是否存在
+                model_status[model_name] = os.path.exists(model_path)
             
             return model_status
             
         except ImportError:
             # whisper未安装
-            return {'tiny': False, 'small': False, 'medium': False, 'large': False}
+            return {'small': False, 'base': False}
         except Exception as e:
             logger.error(f"检查模型状态失败: {e}")
-            return {'tiny': False, 'small': False, 'medium': False, 'large': False}
+            return {'small': False, 'base': False}
+    
+    def download_custom_model(self, model_name, custom_url):
+        """使用自定义URL下载模型"""
+        if not custom_url.strip():
+            messagebox.showerror("输入错误", "下载链接不能为空！")
+            return
+            
+        if not model_name:
+            messagebox.showerror("选择错误", "请先选择要下载的模型！")
+            return
+        
+        # 创建进度窗口
+        progress_window, progress_bar, progress_text, info_label, cancel_flag = self.create_progress_window(model_name, custom_url)
+        
+        # 使用subprocess调用下载器，实时读取输出
+        import threading
+        import subprocess
+        import sys
+        import os
+        import re
+        
+        def download_thread():
+            try:
+                downloader_script = os.path.join(os.path.dirname(__file__), "model_downloader_gitee_direct.py")
+                process = subprocess.Popen([
+                    sys.executable, downloader_script, "custom", model_name, custom_url
+                ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, 
+                   universal_newlines=True, bufsize=1)
+                
+                # 实时读取输出并更新进度
+                for line in process.stdout:
+                    if cancel_flag['cancelled']:
+                        process.terminate()
+                        return
+                        
+                    # 解析进度信息 (格式: ⬇️ 45.2% | 123MB/456MB | 5.1MB/s | 剩余2分钟)
+                    progress_match = re.search(r'⬇️\s*(\d+\.?\d*)%.*?(\d+)MB/(\d+)MB.*?(\d+\.?\d*)MB/s', line)
+                    if progress_match:
+                        percentage = float(progress_match.group(1))
+                        downloaded = int(progress_match.group(2))
+                        total = int(progress_match.group(3))
+                        speed = float(progress_match.group(4))
+                        
+                        # 更新UI (需要在主线程中执行)
+                        if progress_window.winfo_exists():
+                            progress_window.after(0, lambda: update_progress(percentage, downloaded, total, speed))
+                
+                # 等待进程完成
+                return_code = process.wait()
+                
+                if cancel_flag['cancelled']:
+                    return
+                    
+                # 根据返回码显示结果
+                if return_code == 0:
+                    progress_window.after(0, lambda: [
+                        progress_window.destroy(),
+                        messagebox.showinfo("下载完成", f"✅ {model_name} 模型下载成功！\n现在可以在配置中使用该模型。")
+                    ])
+                else:
+                    progress_window.after(0, lambda: [
+                        progress_window.destroy(), 
+                        messagebox.showerror("下载失败", "下载过程中出错，请检查网络连接或下载链接")
+                    ])
+                    
+            except Exception as e:
+                if not cancel_flag['cancelled']:
+                    progress_window.after(0, lambda: [
+                        progress_window.destroy(),
+                        messagebox.showerror("下载失败", f"下载过程中出错：{e}")
+                    ])
+        
+        def update_progress(percentage, downloaded, total, speed):
+            """更新进度显示"""
+            if progress_window.winfo_exists():
+                progress_bar['value'] = percentage
+                progress_text.config(text=f"{percentage:.1f}% - 下载中...")
+                info_label.config(text=f"速度: {speed:.1f} MB/s | 已下载: {downloaded} MB / {total} MB")
+        
+        # 在后台线程中下载
+        threading.Thread(target=download_thread, daemon=True).start()
+    
+    def create_progress_window(self, model_name, download_source=""):
+        """创建通用的下载进度窗口"""
+        progress_window = tk.Toplevel(self.status_window)
+        progress_window.title(f"下载 {model_name} 模型")
+        progress_window.geometry("500x250")
+        progress_window.resizable(False, False)
+        
+        # 居中显示
+        progress_window.transient(self.status_window)
+        progress_window.grab_set()
+        
+        progress_frame = tk.Frame(progress_window, bg='#f8f9fa', padx=20, pady=20)
+        progress_frame.pack(fill='both', expand=True)
+        
+        # 标题
+        title_label = tk.Label(
+            progress_frame,
+            text=f"正在下载 {model_name} 模型",
+            font=('Arial', 14, 'bold'),
+            bg='#f8f9fa',
+            fg='#2c3e50'
+        )
+        title_label.pack(pady=(0, 10))
+        
+        # 下载源显示
+        if download_source:
+            source_preview = download_source[:60] + "..." if len(download_source) > 60 else download_source
+            source_label = tk.Label(
+                progress_frame,
+                text=f"下载源：{source_preview}",
+                font=('Arial', 9),
+                bg='#f8f9fa',
+                fg='#7f8c8d'
+            )
+            source_label.pack(pady=(0, 15))
+        
+        # 进度条
+        progress_bar = ttk.Progressbar(
+            progress_frame,
+            mode='determinate',
+            maximum=100
+        )
+        progress_bar.pack(fill='x', pady=(0, 10))
+        
+        # 进度文本
+        progress_text = tk.Label(
+            progress_frame,
+            text="0% - 准备下载...",
+            font=('Arial', 11),
+            bg='#f8f9fa',
+            fg='#2c3e50'
+        )
+        progress_text.pack(pady=(0, 5))
+        
+        # 速度和大小信息
+        info_label = tk.Label(
+            progress_frame,
+            text="速度: 计算中... | 已下载: 0 MB",
+            font=('Arial', 9),
+            bg='#f8f9fa',
+            fg='#7f8c8d'
+        )
+        info_label.pack(pady=(0, 15))
+        
+        # 取消按钮 
+        cancel_flag = {'cancelled': False}
+        
+        def cancel_download():
+            cancel_flag['cancelled'] = True
+            progress_window.destroy()
+        
+        cancel_btn = tk.Button(
+            progress_frame,
+            text="取消下载",
+            command=cancel_download,
+            font=('Arial', 10),
+            bg='#e74c3c',
+            fg='white',
+            relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#e74c3c',
+            highlightcolor='#e74c3c',
+            padx=20,
+            pady=5,
+            cursor='hand2'
+        )
+        cancel_btn.pack()
+        
+        return progress_window, progress_bar, progress_text, info_label, cancel_flag
     
     def refresh_model_status(self, model_frame, config_vars):
         """刷新模型状态显示"""
@@ -1819,10 +2058,8 @@ class VibeMuseDesktop:
             
             if result:
                 model_files = {
-                    'tiny': 'tiny.pt',
                     'small': 'small.pt',
-                    'medium': 'medium.pt', 
-                    'large': 'large-v3.pt'
+                    'base': 'base.pt'
                 }
                 
                 deleted_count = 0
@@ -1850,10 +2087,8 @@ class VibeMuseDesktop:
             
             # 检查所有模型文件
             model_files = {
-                'tiny': ('tiny.pt', 30 * 1024 * 1024),
                 'small': ('small.pt', 200 * 1024 * 1024),
-                'medium': ('medium.pt', 700 * 1024 * 1024),
-                'large': ('large-v3.pt', 1400 * 1024 * 1024)
+                'base': ('base.pt', 100 * 1024 * 1024)
             }
             
             corrupted_files = []
@@ -1897,245 +2132,139 @@ class VibeMuseDesktop:
     
     def download_selected_model(self, model_name):
         """下载选中的模型"""
-        try:
-            import whisper
-            import threading
-            import urllib.request
-            import os
-            import time
+        # 首先询问用户选择下载方式
+        choice = messagebox.askyesnocancel(
+            "选择下载方式",
+            f"准备下载 {model_name} 模型\n\n"
+            f"请选择下载方式：\n\n"
+            f"• 点击 '是' - 使用默认链接下载（可能失败）\n"
+            f"• 点击 '否' - 输入自定义下载链接（推荐）\n"
+            f"• 点击 '取消' - 取消下载"
+        )
+        
+        if choice is None:  # 用户点击了取消
+            return
+        elif choice == False:  # 用户选择自定义链接
+            return self.download_with_custom_url(model_name)
+        else:  # 用户选择默认链接
+            return self.download_with_default_method(model_name)
+    
+    def download_with_custom_url(self, model_name):
+        """使用自定义URL下载模型"""
+        import tkinter.simpledialog as simpledialog
+        
+        custom_url = simpledialog.askstring(
+            "输入下载链接",
+            f"请输入 {model_name} 模型的下载链接：\n\n"
+            f"💡 提示：确保链接是直接下载链接\n"
+            f"文件名应为 pytorch_model.bin 或类似格式",
+            initialvalue="https://"
+        )
+        
+        if not custom_url:
+            return
             
-            # 确认下载
-            model_sizes = {
-                'tiny': '39MB',
-                'small': '244MB', 
-                'medium': '769MB',
-                'large': '1550MB'
-            }
-            
-            size = model_sizes.get(model_name, '未知')
-            result = messagebox.askyesno(
-                "确认下载",
-                f"将下载 {model_name} 模型 (约{size})。\n\n"
-                f"下载可能需要几分钟，请保持网络连接。\n\n"
-                f"确定继续吗？"
-            )
-            
-            if not result:
-                return
-            
-            # 创建进度窗口
-            progress_window = tk.Toplevel(self.status_window)
-            progress_window.title("下载模型")
-            progress_window.geometry("450x200")
-            progress_window.resizable(False, False)
-            
-            # 居中显示
-            progress_window.transient(self.status_window)
-            progress_window.grab_set()
-            
-            progress_frame = tk.Frame(progress_window, bg='#f8f9fa', padx=20, pady=20)
-            progress_frame.pack(fill='both', expand=True)
-            
-            # 状态标签
-            status_label = tk.Label(
-                progress_frame,
-                text=f"正在准备下载 {model_name} 模型...",
-                font=('Arial', 12),
-                bg='#f8f9fa'
-            )
-            status_label.pack(pady=(0, 10))
-            
-            # 进度条
-            progress_bar = ttk.Progressbar(
-                progress_frame,
-                mode='determinate',
-                maximum=100
-            )
-            progress_bar.pack(fill='x', pady=(0, 5))
-            
-            # 进度文本
-            progress_text = tk.Label(
-                progress_frame,
-                text="0% - 准备中...",
-                font=('Arial', 10),
-                bg='#f8f9fa',
-                fg='#7f8c8d'
-            )
-            progress_text.pack(pady=(0, 5))
-            
-            # 速度和剩余时间
-            speed_label = tk.Label(
-                progress_frame,
-                text="速度: 计算中... | 剩余时间: 计算中...",
-                font=('Arial', 9),
-                bg='#f8f9fa',
-                fg='#95a5a6'
-            )
-            speed_label.pack(pady=(0, 10))
-            
-            # 提示
-            hint_label = tk.Label(
-                progress_frame,
-                text="💡 首次下载可能较慢，请耐心等待...",
-                font=('Arial', 9),
-                bg='#f8f9fa',
-                fg='#7f8c8d'
-            )
-            hint_label.pack()
-            
-            def format_size(bytes_size):
-                """格式化文件大小"""
-                for unit in ['B', 'KB', 'MB', 'GB']:
-                    if bytes_size < 1024.0:
-                        return f"{bytes_size:.1f} {unit}"
-                    bytes_size /= 1024.0
-                return f"{bytes_size:.1f} TB"
-            
-            def format_time(seconds):
-                """格式化时间"""
-                if seconds < 60:
-                    return f"{int(seconds)}秒"
-                elif seconds < 3600:
-                    return f"{int(seconds//60)}分{int(seconds%60)}秒"
-                else:
-                    return f"{int(seconds//3600)}小时{int((seconds%3600)//60)}分"
-            
-            def download_thread():
-                try:
-                    # 更新状态
-                    progress_window.after(0, lambda: status_label.config(text=f"检查 {model_name} 模型状态..."))
-                    
-                    # 先检查模型是否已存在
-                    cache_dir = os.path.expanduser("~/.cache/whisper")
-                    model_files = {
-                        'tiny': 'tiny.pt',
-                        'small': 'small.pt',
-                        'medium': 'medium.pt',
-                        'large': 'large-v3.pt'
-                    }
-                    
-                    model_file = model_files.get(model_name, f"{model_name}.pt")
-                    model_path = os.path.join(cache_dir, model_file)
-                    
-                    if os.path.exists(model_path):
-                        # 模型已存在，直接加载
-                        progress_window.after(0, lambda: [
-                            progress_bar.config(value=100),
-                            status_label.config(text="✅ 模型已存在，直接加载！"),
-                            progress_text.config(text="100% - 模型已存在"),
-                            speed_label.config(text="无需下载"),
-                            progress_window.after(2000, lambda: [
-                                progress_window.destroy(),
-                                messagebox.showinfo("加载完成", f"{model_name} 模型已存在并加载完成！\n✅ 现在可以在配置中使用该模型。")
+        # 使用自定义URL下载
+        self.download_custom_model(model_name, custom_url)
+    
+    def download_with_default_method(self, model_name):
+        """使用官方Whisper方法下载模型"""
+        # 确认下载
+        model_sizes = {
+            'small': '~244MB', 
+            'base': '~142MB'
+        }
+        
+        size = model_sizes.get(model_name, '未知')
+        result = messagebox.askyesno(
+            "确认官方下载",
+            f"将使用OpenAI官方源下载 {model_name} 模型 (约{size})。\n\n"
+            f"✅ 这是最稳定的下载方式\n"
+            f"📡 需要访问 huggingface.co 或 openai.com\n\n"
+            f"确定继续吗？"
+        )
+        
+        if not result:
+            return
+        
+        # 创建进度窗口
+        progress_window, progress_bar, progress_text, info_label, cancel_flag = self.create_progress_window(model_name, f"OpenAI官方源 ({model_name} 模型)")
+        
+        # 使用官方Whisper下载
+        import threading
+        import whisper
+        import os
+        
+        def download_thread():
+            try:
+                # 检查模型是否已存在
+                cache_dir = os.path.expanduser("~/.cache/whisper")
+                model_files = {'small': 'small.pt', 'base': 'base.pt'}
+                model_file = model_files.get(model_name, f"{model_name}.pt")
+                model_path = os.path.join(cache_dir, model_file)
+                
+                if os.path.exists(model_path):
+                    # 模型已存在
+                    progress_window.after(0, lambda: [
+                        progress_window.destroy(),
+                        messagebox.showinfo("模型已存在", f"✅ {model_name} 模型已存在！\n无需重复下载。")
+                    ])
+                    return
+                
+                # 模拟进度更新（因为whisper.load_model没有进度回调）
+                progress_steps = [
+                    (10, "连接到官方服务器..."),
+                    (25, "开始下载模型文件..."), 
+                    (50, "下载进行中..."),
+                    (75, "下载接近完成..."),
+                    (90, "验证文件完整性..."),
+                    (95, "准备加载模型...")
+                ]
+                
+                def update_progress_step(step_idx):
+                    if step_idx < len(progress_steps) and not cancel_flag['cancelled']:
+                        percentage, status = progress_steps[step_idx]
+                        if progress_window.winfo_exists():
+                            progress_window.after(0, lambda p=percentage, s=status: [
+                                setattr(progress_bar, 'value', p),
+                                progress_text.config(text=f"{p}% - {s}"),
+                                info_label.config(text=f"正在从官方源下载...")
                             ])
-                        ])
-                        return
+                            
+                            # 延迟更新下一步
+                            delay = 2000 if step_idx < 3 else 3000
+                            progress_window.after(delay, lambda: update_progress_step(step_idx + 1))
+                
+                # 开始进度模拟
+                update_progress_step(0)
+                
+                # 实际下载模型
+                if not cancel_flag['cancelled']:
+                    model = whisper.load_model(model_name)
                     
-                    # 模型不存在，需要下载
-                    progress_window.after(0, lambda: status_label.config(text=f"开始下载 {model_name} 模型..."))
-                    
-                    # 使用简单的进度模拟，因为whisper的内部下载机制较难拦截
-                    progress_steps = [
-                        (10, "连接服务器..."),
-                        (25, "开始下载模型文件..."),
-                        (50, "下载进行中..."),
-                        (75, "下载接近完成..."),
-                        (90, "验证文件完整性..."),
-                        (95, "准备加载模型...")
-                    ]
-                    
-                    def update_progress_step(step_idx):
-                        if step_idx < len(progress_steps):
-                            percentage, status = progress_steps[step_idx]
-                            if progress_window.winfo_exists():
-                                progress_bar['value'] = percentage
-                                progress_text.config(text=f"{percentage}% - {status}")
-                                
-                                # 根据模型大小估算下载时间
-                                model_size_mb = {
-                                    'tiny': 39,
-                                    'small': 244,
-                                    'medium': 769,
-                                    'large': 1550
-                                }
-                                
-                                size = model_size_mb.get(model_name, 100)
-                                estimated_speed = 2.0  # 假设2MB/s
-                                remaining_time = (100 - percentage) / 100 * (size / estimated_speed)
-                                
-                                if remaining_time > 0:
-                                    speed_label.config(text=f"预估速度: {estimated_speed:.1f} MB/s | 预估剩余: {format_time(remaining_time)}")
-                                else:
-                                    speed_label.config(text="即将完成...")
-                                
-                                # 每隔一段时间更新下一步
-                                delay = 2000 if step_idx < 2 else 3000  # 前期快一点，后期慢一点
-                                progress_window.after(delay, lambda: update_progress_step(step_idx + 1))
-                    
-                    # 开始进度更新
-                    update_progress_step(0)
-                    
-                    # 实际下载模型（在后台进行）
-                    try:
-                        model = whisper.load_model(model_name)
-                        
-                        # 下载完成
-                        progress_window.after(0, lambda: [
-                            progress_bar.config(value=100),
-                            status_label.config(text="✅ 模型下载并加载完成！"),
-                            progress_text.config(text="100% - 完成"),
-                            speed_label.config(text="下载成功完成"),
-                            progress_window.after(2000, lambda: [
-                                progress_window.destroy(),
-                                messagebox.showinfo("下载完成", f"{model_name} 模型下载完成！\n✅ 现在可以在配置中使用该模型。")
-                            ])
-                        ])
-                        
-                    except Exception as e:
-                        raise e
-                    
-                except Exception as e:
+                    # 下载完成
+                    progress_window.after(0, lambda: [
+                        progress_window.destroy(),
+                        messagebox.showinfo("下载完成", f"✅ {model_name} 模型下载成功！\n现在可以在配置中使用该模型。")
+                    ])
+                
+            except Exception as e:
+                if not cancel_flag['cancelled']:
                     error_msg = str(e)
-                    if "HTTP" in error_msg or "URL" in error_msg or "urlopen" in error_msg:
-                        error_msg = "网络连接失败，请检查网络后重试"
+                    if "HTTP" in error_msg or "URL" in error_msg:
+                        error_msg = "网络连接失败，请检查网络或尝试自定义下载"
                     elif "timeout" in error_msg.lower():
-                        error_msg = "下载超时，请重试"
+                        error_msg = "下载超时，请重试或尝试自定义下载" 
                     elif "No module named" in error_msg:
-                        error_msg = "whisper版本不兼容，建议重新安装：pip install --upgrade openai-whisper"
-                    elif "disk" in error_msg.lower() or "space" in error_msg.lower():
-                        error_msg = "磁盘空间不足，请清理空间后重试"
+                        error_msg = "whisper库版本问题，建议重新安装：pip install --upgrade openai-whisper"
                     
                     progress_window.after(0, lambda: [
                         progress_window.destroy(),
-                        messagebox.showerror("下载失败", f"下载模型时出错：{error_msg}")
+                        messagebox.showerror("下载失败", f"官方下载失败：{error_msg}\n\n💡 建议尝试自定义下载方式")
                     ])
-            
-            # 取消按钮
-            def cancel_download():
-                progress_window.destroy()
-            
-            cancel_btn = tk.Button(
-                progress_frame,
-                text="取消下载",
-                command=cancel_download,
-                font=('Arial', 9),
-                bg='#e74c3c',
-                fg='black',
-                relief='flat',
-                padx=15,
-                pady=5,
-                cursor='hand2'
-            )
-            cancel_btn.pack(pady=(10, 0))
-            
-            # 在后台线程中下载
-            download_thread_obj = threading.Thread(target=download_thread, daemon=True)
-            download_thread_obj.start()
-            
-        except ImportError:
-            messagebox.showerror("缺少依赖", "未安装whisper库。请先安装：pip install openai-whisper")
-        except Exception as e:
-            messagebox.showerror("下载失败", f"启动下载时出错：{e}")
+        
+        # 在后台线程中下载
+        threading.Thread(target=download_thread, daemon=True).start()
     
     def show_log(self):
         """显示日志文件"""
@@ -2202,11 +2331,16 @@ class VibeMuseDesktop:
             bg='#3498db',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#3498db',
+            highlightcolor='#3498db',
             padx=15,
             pady=5,
             cursor='hand2'
         )
         refresh_btn.pack(side='left', padx=(0, 10))
+        self.add_hover_effect(refresh_btn, '#2980b9', '#3498db')
         
         # 在 Finder 中显示按钮 (macOS)
         if sys.platform == "darwin":
@@ -2218,11 +2352,16 @@ class VibeMuseDesktop:
                 bg='#95a5a6',
                 fg='white',
                 relief='flat',
+                bd=1,
+                highlightthickness=1,
+                highlightbackground='#95a5a6',
+                highlightcolor='#95a5a6',
                 padx=15,
                 pady=5,
                 cursor='hand2'
             )
             finder_btn.pack(side='left', padx=(0, 10))
+            self.add_hover_effect(finder_btn, '#7f8c8d', '#95a5a6')
         
         # 关闭按钮
         close_btn = tk.Button(
@@ -2233,11 +2372,16 @@ class VibeMuseDesktop:
             bg='#e74c3c',
             fg='black',
             relief='flat',
+            bd=1,
+            highlightthickness=1,
+            highlightbackground='#e74c3c',
+            highlightcolor='#e74c3c',
             padx=15,
             pady=5,
             cursor='hand2'
         )
         close_btn.pack(side='right')
+        self.add_hover_effect(close_btn, '#c0392b', '#e74c3c')
         
         # 初始加载日志
         self.refresh_log(log_text, log_file_path)
@@ -2270,8 +2414,8 @@ class VibeMuseDesktop:
     def quit_application(self, icon=None, item=None):
         """退出应用程序"""
         if messagebox.askokcancel("退出", "确定要退出 VibeMuse 吗？"):
-            if self.vibescribe:
-                self.vibescribe.should_exit = True
+            if self.vibemuse_service:
+                self.vibemuse_service.should_exit = True
             if self.tray_icon:
                 self.tray_icon.stop()
             self.status_window.quit()
