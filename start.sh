@@ -56,6 +56,14 @@ if ! python3 -c "import librosa" 2>/dev/null; then
     MISSING_DEPS+=("librosa")
 fi
 
+if ! python3 -c "import pystray" 2>/dev/null; then
+    MISSING_DEPS+=("pystray")
+fi
+
+if ! python3 -c "import PIL" 2>/dev/null; then
+    MISSING_DEPS+=("pillow")
+fi
+
 # 安装缺失依赖
 if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
     echo "📦 安装缺失依赖: ${MISSING_DEPS[*]}"
