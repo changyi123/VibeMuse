@@ -44,6 +44,18 @@ if ! python3 -c "import whisper" 2>/dev/null; then
     MISSING_DEPS+=("openai-whisper")
 fi
 
+if ! python3 -c "import transformers" 2>/dev/null; then
+    MISSING_DEPS+=("transformers")
+fi
+
+if ! python3 -c "import torch" 2>/dev/null; then
+    MISSING_DEPS+=("torch")
+fi
+
+if ! python3 -c "import librosa" 2>/dev/null; then
+    MISSING_DEPS+=("librosa")
+fi
+
 # 安装缺失依赖
 if [ ${#MISSING_DEPS[@]} -ne 0 ]; then
     echo "📦 安装缺失依赖: ${MISSING_DEPS[*]}"
@@ -71,32 +83,8 @@ fi
 
 # 启动程序
 
-# 检查并预下载Whisper模型
-echo "🔍 检查语音模型..."
-python3 check_whisper_models.py > /dev/null 2>&1 || {
-    echo "📦 首次使用，需要下载语音模型..."
-    echo ""
-    echo "请选择下载方式："
-    echo "1. 使用默认链接下载 (可能失败)"
-    echo "2. 使用自定义链接下载 (推荐)"
-    echo ""
-    read -p "请选择 [1/2]: " choice
-    
-    case $choice in
-        1)
-            echo "⏳ 使用默认链接下载，请稍候..."
-            python3 model_downloader_gitee_direct.py
-            ;;
-        2)
-            echo "🔗 启动交互式自定义下载..."
-            python3 model_downloader_gitee_direct.py interactive
-            ;;
-        *)
-            echo "❌ 无效选择，使用默认方式下载..."
-            python3 model_downloader_gitee_direct.py
-            ;;
-    esac
-}
+# 使用transformers自动下载模型，无需手动预下载
+echo "🔍 语音模型将在首次使用时自动从Gitee下载..."
 
 echo "🎙️ 启动 VibeMuse 桌面版..."
 python3 vibemuse_desktop.py

@@ -204,7 +204,8 @@ class VibeMuseService:
             # 检查输入监控权限 (Input Monitoring) - macOS 10.15+
             if self._is_macos_catalina_or_later(macos_version):
                 logger.info("🔍 检查输入监控权限 (macOS 10.15+)")
-                # 这个权限很难直接检测，我们依赖实际测试
+                logger.warning("⚠️ macOS 10.15+ 还需要输入监控权限才能检测按键")
+                logger.info("📖 请在 系统偏好设置 → 安全性与隐私 → 隐私 → 输入监控 中勾选 Python")
                 
             return True
             
@@ -230,6 +231,7 @@ class VibeMuseService:
     def _test_hotkey_response(self):
         """测试热键响应"""
         import threading
+        import subprocess
         
         def test_timer():
             import time
@@ -239,6 +241,25 @@ class VibeMuseService:
             if not hasattr(self, '_any_key_received'):
                 logger.warning("⚠️ 3秒内未检测到任何按键，可能存在权限问题")
                 logger.info("💡 尝试按任意键测试键盘监听是否工作")
+                
+                # 检查macOS版本并给出具体建议
+                try:
+                    result = subprocess.run(['sw_vers', '-productVersion'], 
+                                            capture_output=True, text=True, timeout=5)
+                    macos_version = result.stdout.strip()
+                    
+                    if self._is_macos_catalina_or_later(macos_version):
+                        logger.error("❌ 检测到macOS 10.15+，但按键监听不工作")
+                        logger.info("🔧 解决方案:")
+                        logger.info("   1. 打开 系统偏好设置 → 安全性与隐私 → 隐私")
+                        logger.info("   2. 点击左侧的 输入监控 (Input Monitoring)")
+                        logger.info("   3. 解锁并勾选 Python 或 Terminal")
+                        logger.info("   4. 重启VibeMuse")
+                    else:
+                        logger.error("❌ 按键监听不工作，请检查辅助功能权限")
+                        
+                except:
+                    logger.error("❌ 按键监听不工作，请检查权限设置")
         
         # 启动测试计时器
         test_thread = threading.Thread(target=test_timer, daemon=True)
