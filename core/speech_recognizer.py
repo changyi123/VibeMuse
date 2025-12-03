@@ -70,29 +70,25 @@ class SpeechRecognizer:
             raise ValueError(f"Unsupported speech engine: {self.engine}")
     
     def _init_whisper(self):
-        """初始化 Whisper 引擎 - 使用transformers + Gitee镜像"""
+        """初始化 Whisper 引擎 - 使用transformers + Gitee官方镜像"""
         try:
-            import transformers
             import os
             
-            # 设置Gitee镜像环境变量
+            # 按照Gitee官方文档设置环境变量
             os.environ['HF_ENDPOINT'] = 'https://hf-api.gitee.com'
             os.environ['HF_HOME'] = os.path.expanduser('~/.cache/gitee-ai')
-            os.environ['HUGGINGFACE_HUB_CACHE'] = os.path.expanduser('~/.cache/gitee-ai')
             
-            # 强制设置Gitee镜像
-            import huggingface_hub
-            huggingface_hub.constants.HUGGINGFACE_HUB_CACHE = os.path.expanduser('~/.cache/gitee-ai')
-            huggingface_hub.constants.HF_HUB_CACHE = os.path.expanduser('~/.cache/gitee-ai')
+            # 导入transformers
+            import transformers
             
             # 获取模型大小
             self.model_size = self.config.get('whisper_model', 'small')
             self.whisper_pipeline = None  # 延迟加载
             
-            # 模型名称映射（使用openai官方路径，Gitee镜像会自动处理）
+            # 模型名称映射（使用Gitee提供的路径）
             self.model_names = {
-                'base': 'openai/whisper-base', 
-                'small': 'openai/whisper-small'
+                'base': 'hf-models/whisper-base', 
+                'small': 'hf-models/whisper-small'
             }
             
             logger.info(f"🎤 Whisper 引擎已初始化 (Transformers + Gitee镜像)")
@@ -108,38 +104,40 @@ class SpeechRecognizer:
             raise ImportError("transformers package not found")
     
     def _load_whisper_model_if_needed(self):
-        """按需加载 Whisper 模型 - 使用transformers"""
+        """按需加载 Whisper 模型 - 使用Gitee官方方式"""
         if self.whisper_pipeline is None:
             try:
+                import os
+                # 确保环境变量设置（按照Gitee官方文档）
+                os.environ['HF_ENDPOINT'] = 'https://hf-api.gitee.com'
+                os.environ['HF_HOME'] = os.path.expanduser('~/.cache/gitee-ai')
+                
                 from transformers import pipeline
                 import torch
                 
-                # 获取模型名称
-                model_name = self.model_names.get(self.model_size, f'openai/whisper-{self.model_size}')
+                # 获取模型名称（使用Gitee提供的路径）
+                model_name = self.model_names.get(self.model_size, f'hf-models/whisper-{self.model_size}')
                 
                 logger.info(f"🔄 首次使用，正在从Gitee加载模型: {model_name}")
-                logger.info(f"🔗 下载地址: {os.environ.get('HF_ENDPOINT')}")
+                logger.info(f"🔗 Gitee镜像: {os.environ.get('HF_ENDPOINT')}")
+                logger.info(f"💾 缓存目录: {os.environ.get('HF_HOME')}")
                 
                 # 设置设备
                 device = "cuda" if torch.cuda.is_available() else "cpu"
                 logger.info(f"💻 使用设备: {device}")
                 
-                # 创建pipeline，显式设置使用Gitee镜像
-                from huggingface_hub import hf_hub_url
+                # 按照Gitee官方示例创建pipeline
+                logger.info(f"🌐 使用Gitee镜像下载...")
                 
-                logger.info(f"🌐 强制使用Gitee镜像下载...")
-                
+                # 使用pipeline作为高级helper（Gitee官方示例）
                 self.whisper_pipeline = pipeline(
-                    "automatic-speech-recognition",
-                    model=model_name,
-                    device=device,
-                    torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-                    trust_remote_code=True
+                    "automatic-speech-recognition", 
+                    model=model_name
                 )
                 
-                logger.info(f"✅ Transformers模型加载成功")
-                logger.info(f"📦 模型详情: {model_name}")
-                logger.info(f"🏢 模型来源: HuggingFace (Gitee镜像)")
+                logger.info(f"✅ Whisper模型加载成功")
+                logger.info(f"📦 模型: {model_name}")
+                logger.info(f"🏢 来源: Gitee AI镜像")
                 logger.info(f"📊 模型规模: {self._get_model_size_desc(self.model_size)}")
                 logger.info(f"💾 缓存位置: {os.environ.get('HF_HOME')}")
                 
