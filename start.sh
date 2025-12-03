@@ -36,6 +36,10 @@ if ! python3 -c "import numpy" 2>/dev/null; then
     MISSING_DEPS+=("numpy")
 fi
 
+if ! python3 -c "import scipy" 2>/dev/null; then
+    MISSING_DEPS+=("scipy")
+fi
+
 if ! python3 -c "import whisper" 2>/dev/null; then
     MISSING_DEPS+=("openai-whisper")
 fi
